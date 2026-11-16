@@ -91,6 +91,7 @@ Toolchain is expected under `~/.pico-sdk/` (installed 2026-09-16: ARM GCC
 ./build.sh                                    # → build-waveshare_rp2350_zero/prius_gateway.uf2
 PICO_BOARD=waveshare_rp2040_zero ./build.sh   # RP2040-Zero fallback
 ./test/run.sh                                 # host unit tests
+./test/run_can_sim.sh                         # CAN engine against a simulated MCP2515 / ECUs
 python3 test/pio_sim.py                       # PIO timing simulation (needs a build)
 ```
 
@@ -180,7 +181,8 @@ on; `{"a":"sniff","on":false}` restores the normal filters. While on,
 | `{"a":"avc_raw","on":true}` | stream raw pulse widths |
 | `{"a":"avc_err","on":true}` | report decode errors |
 | `{"a":"avc_cfg","pol":"auto\|hi\|lo","t1":26,"t0":100,"tstart":400,"glitch":6}` | polarity / thresholds (µs) |
-| `{"a":"can_cfg","stmin":5,"gap":5,"retries":1}` | ISO-TP and scheduler tuning |
+| `{"a":"can_cfg","stmin":5,"gap":5,"retries":1,"busoff_hold":5000,"quiet":1000,"pad":0}` | ISO-TP and scheduler tuning; 3.2.10: pause after a bus-off (ms), probe spacing on a quiet bus (ms), flow-control padding byte |
+| `{"a":"can_looptest","n":20}` | 3.2.10, only while TX is off (LISTEN): n frames through LOOPBACK mode, counts 0xFF SPI answers during transmission; nothing reaches the bus |
 | `{"a":"log_rx","on":true}` | v2.x-style `USB_RX` / `RS485_TX` log lines (off by default) |
 | `{"a":"reset"}` | watchdog reboot |
 | `{"a":"bootsel"}` | reboot into the UF2 bootloader |
@@ -188,6 +190,74 @@ on; `{"a":"sniff","on":false}` restores the normal filters. While on,
 Lines the host is not reading (port closed, or its buffer full) are dropped
 rather than queued — stale events are worse than missing ones for touch
 input — and counted in `drop`.
+
+## CAN transmit path: findings of 2026-11-16 and firmware 3.2.10
+
+State on the car with 3.2.9 (trip logs of 2026-11-13 and 2026-11-16, 63 min, `can_diag` every 5 s):
+
+| Observation | Value |
+|---|---|
+| requests / frames transmitted | 6.5 requests/s + about 2.2 flow controls/s |
+| TEC | sawtooth 0 → 255, a bus-off about every 15 s (56 in 855 s); `CAN_REINIT BUSOFF` twice in 9 trips, because TXBO was sampled once a second and the controller leaves bus-off by itself after 3 ms |
+| transmit attempts hit by an error | 19–35 % (from the TEC slope: +8 per error, −1 per frame) |
+| REC | 0 (peaks only together with a bus-off): every frame of the car is received cleanly |
+| `resync` (SPI answer 0xFF) | 1.1 per transmitted frame, on every drive |
+| `tx_to`, `mloa`, `berr`, `txerr`, `tx_blocked` | 0 |
+| single-frame requests without an answer | 0.1 % |
+| `isotp_err` | 8–12 % of requests (20–30 % of the multi-frame ones); after the retry 89–100 % of the polls deliver |
+
+What follows from it:
+
+1. **The two symptoms have one trigger: the module's own transmission.** The bus is clean for the
+   controller as a receiver (REC 0 at about 1650 frames/s), and it answers 0xFF on SPI exactly once
+   per frame it sends. Bit timing (8 MHz, CNF 0xC0/0xD8/0x01: 8 TQ, sample point 75 %, 500 kbit/s)
+   would hurt reception too, and it does not. A TEC that passes 128 and reaches bus-off needs bit
+   errors on our own frames: acknowledge errors stop counting at error-passive. The panda is in
+   SAFETY_SILENT and never transmits; the gateway is the only node polling.
+2. **Software cannot produce a bit error on the wire or an 0xFF answer during a transmission**; both
+   point at the module while its transceiver drives dominant bits (supply or ground of the MCP2515
+   board under the transceiver's ~60 mA, a marginal 3.3 V SPI level against a 5 V controller, or the
+   transceiver itself). The same module browned out on 2026-11-06 ("controller dead / in CONFIG").
+   `can_looptest` (3.2.10) separates the cases without touching the bus: in LOOPBACK the controller
+   transmits internally and the transceiver stays recessive; `ff_reads` 0 there, against one per
+   frame in NORMAL, puts the cause on the transceiver current path.
+3. **The lost multi-frame answers were firmware.** After the flow control frame 3.2.9 went straight
+   to reading the receive buffers. The RX STATUS answer during the 0xFF window reads as "both buffers
+   full", and READ RX BUFFER releases a buffer whatever the host received; a consecutive frame was
+   dropped or a stale buffer handed to the ISO-TP engine, which retried. `test/can_sim.c` reproduces
+   it: with the 0xFF window lasting 1–2.5 ms after the frame (bench 2026-11-06: "until the bus idles
+   for about 2 ms") 3.2.9 shows `isotp_err` 6–11 % of requests and resp/req 0.89–0.94 (car: 8–12 %,
+   0.88); 3.2.10 shows none.
+4. `CNF1` 0xC0 sets SJW = 4 TQ with PHSEG2 = 2 TQ. The datasheet asks for PHSEG2 > SJW. Reception is
+   clean with it, so it is not changed here; a change (0x00, SJW 1 TQ, same bit rate and sample
+   point) is a bench item with the panda listening.
+
+Firmware 3.2.10 (built, host-tested, **not flashed**):
+
+* Flow control: the engine waits for the frame to leave (`ENG_FC_SENDING`, guarded `TXREQ` reads)
+  before it touches the receive buffers; `fc_to` counts a flow control that did not go out in 30 ms.
+* Receive: `mcp_poll_status` (READ STATUS with the repeated byte; invalid answer → nothing is read),
+  `mcp_read_pending` reads a buffer with a plain READ, checks the bytes and only then clears `RXnIF`;
+  both buffers come from one status snapshot in arrival order. Counters `badst`, `garbled`, `rxovr`.
+* Filters: every response id matches RXB0, which rolls over into RXB1 (3.2.9 put the third id,
+  0x7EB, on RXB1 alone: one buffer of depth).
+* NORMAL only with verified bit timing: `mcp_enable_tx` rewrites and reads back CNF1–3 in CONFIG, and
+  `mcp_set_filters` returns to NORMAL only if they still verify (else LISTEN).
+* Bus-off: the TEC is read after every job; a fall the firmware did not cause is a bus-off recovery
+  → `CAN_BUSOFF` line, `busoff` counter, no requests for `busoff_hold` (5 s). `tec_up` sums the TEC
+  increases (8 per transmit error).
+* Quiet bus: three requests in a row that never left the buffer (nobody acknowledges: ignition off)
+  → `CAN_BUS_QUIET`, one probe per second with a 5 ms window instead of 30 ms. Simulation: 596
+  unacknowledged frames a minute instead of 7552.
+* `can_diag` gains `busoff, tec_up, rxovr, garbled, badst, fc_to, quiet`.
+
+Host tests: `./test/run_can_sim.sh` (compiles `can_sol.c` + `mcp2515.c` unmodified against a model of
+the MCP2515, the ECUs and the 0xFF window; also against the 3.2.9 sources from git).
+
+Flash only on the owner's word, by the procedure above (`gwctl.py bootsel`, copy the UF2). First run
+in the car: `{"a":"can_looptest","n":50}` before the backend enables TX, then a drive; `can_diag`
+must show `isotp_err` near 0 with `resync` still about 1 per frame (the module is unchanged), and
+`busoff`/`tec_up` give the transmit error rate directly.
 
 ## Internals worth knowing
 

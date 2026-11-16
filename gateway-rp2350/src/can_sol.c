@@ -7,7 +7,8 @@
 #include <stdio.h>
 #include <stdarg.h>
 
-can_sol_stats_t g_can = { .isotp_stmin_ms = 5, .isotp_retries = 1, .inter_request_gap_ms = 5 };
+can_sol_stats_t g_can = { .isotp_stmin_ms = 5, .isotp_retries = 1, .inter_request_gap_ms = 5,
+                          .busoff_hold_ms = 5000, .quiet_probe_ms = 1000 };
 can_sub_t       g_can_subs[CAN_MAX_SUBS];
 
 #define TXB_ENGINE 0
@@ -18,7 +19,7 @@ static can_query_t s_reqq[CAN_REQ_QUEUE];
 static uint8_t     s_reqq_head, s_reqq_tail;
 
 /* ---- engine ------------------------------------------------------------ */
-typedef enum { ENG_IDLE = 0, ENG_SENDING, ENG_WAIT_RESP, ENG_WAIT_CF, ENG_GAP } eng_state_t;
+typedef enum { ENG_IDLE = 0, ENG_SENDING, ENG_WAIT_RESP, ENG_WAIT_CF, ENG_GAP, ENG_FC_SENDING } eng_state_t;
 
 static struct {
     eng_state_t state;
@@ -28,6 +29,7 @@ static struct {
     uint32_t    start_ms;
     uint32_t    deadline_ms;
     uint32_t    gap_until_ms;
+    uint32_t    fc_start_ms;
     /* ISO-TP */
     uint32_t    rx_id;
     uint32_t    fc_target;
@@ -48,6 +50,44 @@ static int      s_sn_n;                      /* 0 = every id */
 static uint8_t  s_sn_last[2048][9];          /* [std id] = dlc+1 (0 = unseen), data */
 static uint32_t s_sn_eflg_ms;
 
+/* ---- transmit supervision ------------------------------------------------ */
+/* The MCP2515 leaves bus-off by itself after 128 x 11 recessive bits (about
+ * 3 ms at 500 kbit/s), so the 1 Hz TXBO check of 3.2.9 saw almost none of the
+ * bus-offs (TEC reached 256 about every 15 s on the 2026-11-16 drives, with
+ * CAN_REINIT BUSOFF logged twice). The TEC is read after every job instead:
+ * it only ever falls by 1 per transmitted frame, so a large fall that we did
+ * not cause (CONFIG entry clears it) is a bus-off recovery. */
+static uint8_t  s_tec_prev;
+static bool     s_tec_valid;
+static uint32_t s_hold_until_ms;        /* no job starts before this */
+static bool     s_hold;
+static uint8_t  s_tx_to_streak;         /* consecutive requests that never left the buffer */
+
+static void tec_forget(void) { s_tec_valid = false; }
+
+static void hold_tx(uint32_t ms)
+{
+    uint32_t until = now_ms() + ms;
+    if (!s_hold || (int32_t)(until - s_hold_until_ms) > 0) s_hold_until_ms = until;
+    s_hold = true;
+}
+
+static void tec_watch(void)
+{
+    uint8_t tec = mcp_read_reg(0x1C /*TEC*/);
+    if (s_tec_valid) {
+        if (tec > s_tec_prev) g_can.tec_up += (uint32_t)(tec - s_tec_prev);
+        else if (s_tec_prev >= 96 && tec + 64 < s_tec_prev) {
+            g_can.busoffs++;
+            out_json("{\"id\":0,\"d\":{\"msg\":\"CAN_BUSOFF\",\"tec_before\":%u,\"n\":%lu,\"hold_ms\":%lu}}",
+                     s_tec_prev, (unsigned long)g_can.busoffs, (unsigned long)g_can.busoff_hold_ms);
+            if (g_can.busoff_hold_ms) hold_tx(g_can.busoff_hold_ms);
+        }
+    }
+    s_tec_prev = tec;
+    s_tec_valid = true;
+}
+
 /* ------------------------------------------------------------------------ */
 
 static void ilog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -64,6 +104,7 @@ static bool ensure_tx_enabled(void)
     if (!g_can.ready) { out_sys_err("CAN_OFFLINE"); return false; }
     if (g_can.tx_enabled) return true;
     if (!mcp_enable_tx()) { out_sys_err("CAN_MODE_SWITCH_FAIL"); return false; }
+    tec_forget();
     g_can.tx_enabled = true;
     return true;
 }
@@ -78,6 +119,7 @@ static void refresh_filters(bool force, const can_query_t *extra)
             s_filter_n = 0;
             s_filter_all = true;
             mcp_set_filters(NULL, 0, true);
+            tec_forget();
         }
         return;
     }
@@ -111,6 +153,7 @@ static void refresh_filters(bool force, const can_query_t *extra)
     s_filter_n = n;
     s_filter_all = all;
     mcp_set_filters(ids, n, all);
+    tec_forget();          /* CONFIG entry cleared the error counters */
 }
 
 void can_sol_init(void)
@@ -166,8 +209,26 @@ static void job_finish(bool ok, const char *err)
     if (!ok) {
         if (strcmp(err, "TIMEOUT") == 0) g_can.timeouts++;
     }
+    /* A request that never left the transmit buffer in 30 ms was not
+     * acknowledged by anyone or never found the bus idle (ignition off, bus
+     * asleep, wiring). Three in a row: stop the subscription traffic and
+     * probe with one request per quiet_probe_ms until one goes out. */
+    if (!ok && strcmp(err, "TX_TIMEOUT") == 0) {
+        if (s_tx_to_streak < 255) s_tx_to_streak++;
+        if (s_tx_to_streak >= 3 && g_can.quiet_probe_ms) {
+            if (!g_can.bus_quiet) out_json("{\"id\":0,\"d\":{\"msg\":\"CAN_BUS_QUIET\",\"on\":true}}");
+            g_can.bus_quiet = true;
+            hold_tx(g_can.quiet_probe_ms);
+        }
+    } else if (ok || strcmp(err, "TIMEOUT") == 0 || s_eng.total) {
+        /* the request was transmitted and acknowledged */
+        if (g_can.bus_quiet) out_json("{\"id\":0,\"d\":{\"msg\":\"CAN_BUS_QUIET\",\"on\":false}}");
+        g_can.bus_quiet = false;
+        s_tx_to_streak = 0;
+    }
     s_eng.state = ENG_GAP;
     s_eng.gap_until_ms = now_ms() + g_can.inter_request_gap_ms;
+    if (g_can.tx_enabled) tec_watch();
 }
 
 static bool job_send_request(void)
@@ -203,6 +264,10 @@ static bool pick_job(void)
 {
     if (!g_can.tx_enabled) return false;
     uint32_t now = now_ms();
+    if (s_hold) {
+        if ((int32_t)(now - s_hold_until_ms) < 0) return false;
+        s_hold = false;
+    }
 
     if (s_reqq_tail != s_reqq_head) {
         can_query_t q = s_reqq[s_reqq_tail];
@@ -280,12 +345,17 @@ static void handle_frame(const can_frame_t *f)
             s_eng.received = (uint16_t)n;
             s_eng.expected_seq = 1;
             s_eng.fc_target = fc_target_for(f->id);
+            uint8_t pad = g_can.fc_pad;
             can_frame_t fc = { .id = s_eng.fc_target, .ext = s_eng.q.ext, .dlc = 8,
-                               .data = { 0x30, 0x00, g_can.isotp_stmin_ms, 0, 0, 0, 0, 0 } };
+                               .data = { 0x30, 0x00, g_can.isotp_stmin_ms, pad, pad, pad, pad, pad } };
             ilog("RX FF 0x%lX total=%u -> FC 0x%lX", (unsigned long)f->id, total, (unsigned long)fc.id);
             if (mcp_tx_busy(TXB_ENGINE)) mcp_tx_abort(TXB_ENGINE);
             if (!mcp_tx(TXB_ENGINE, &fc)) { g_can.tx_errors++; retry_or_fail("FC_TX_FAIL"); return; }
-            s_eng.state = ENG_WAIT_CF;
+            /* Do not touch the receive buffers until the flow control frame
+             * has left: the module answers 0xFF on SPI while it transmits,
+             * and the ECU sends its first consecutive frame only afterwards. */
+            s_eng.state = ENG_FC_SENDING;
+            s_eng.fc_start_ms = now_ms();
         } else {
             g_can.rx_other++;
         }
@@ -343,18 +413,22 @@ static void sniff_emit(const can_frame_t *f)
 
 static void sniff_task(void)
 {
-    can_frame_t f;
-    for (int i = 0; i < 8; i++) {
-        if (!mcp_read_rx(0, &f) && !mcp_read_rx(1, &f)) break;
-        g_can.sniff_rx++;
-        if (sniff_wanted(&f)) sniff_emit(&f);
+    can_frame_t f[2];
+    for (int i = 0; i < 4; i++) {
+        int n = mcp_read_pending(f);
+        if (n == 0) break;
+        for (int k = 0; k < n; k++) {
+            g_can.sniff_rx++;
+            if (sniff_wanted(&f[k])) sniff_emit(&f[k]);
+        }
     }
     uint32_t now = now_ms();
     if (now - s_sn_eflg_ms >= 100) {            /* overflow / error flags, 10 Hz */
         s_sn_eflg_ms = now;
         uint8_t eflg = mcp_read_reg(0x2D /*EFLG*/);
-        if (eflg & 0xC0) { g_can.sniff_ovr++; mcp_bit_modify(0x2D, 0xC0, 0x00); }
-        if (mcp_int_asserted() && !mcp_read_rx(0, &f) && !mcp_read_rx(1, &f))
+        if (eflg != 0xFF && (eflg & 0xC0)) { g_can.sniff_ovr++; mcp_bit_modify(0x2D, 0xC0, 0x00); }
+        uint8_t st;
+        if (mcp_int_asserted() && mcp_poll_status(&st) && !(st & 0x03))
             mcp_bit_modify(0x2C /*CANINTF*/, 0xFC, 0x00);
     }
 }
@@ -381,6 +455,7 @@ static void can_reinit(const char *why)
     led_set_can_ok(g_can.ready);
     if (g_can.ready) refresh_filters(true, NULL);
     g_can.reinits++;
+    tec_forget();
     s_guard_dead = s_guard_fail = 0;
     out_json("{\"id\":0,\"d\":{\"msg\":\"CAN_REINIT\",\"why\":\"%s\",\"ok\":%s,\"n\":%lu}}",
              why, g_can.ready ? "true" : "false", (unsigned long)g_can.reinits);
@@ -414,6 +489,22 @@ static void mode_guard(uint32_t now)
     else if (++s_guard_fail >= 3) can_reinit("MODE_STUCK");
 }
 
+/* INT asserted with nothing to read, or after a read: error/overflow flags.
+ * EFLG bit 6 RX0OVR, bit 7 RX1OVR = a frame was dropped because the buffer
+ * (and its rollover target) was still full. */
+static void rx_overflow_check(void)
+{
+    if (!mcp_int_asserted()) return;
+    uint8_t st;
+    if (!mcp_poll_status(&st) || (st & 0x03)) return;   /* frames pending: next pass */
+    uint8_t eflg = mcp_read_reg(0x2D /*EFLG*/);
+    if (eflg != 0xFF && (eflg & 0xC0)) {
+        g_can.rx_overflows++;
+        mcp_bit_modify(0x2D, 0xC0, 0x00);
+    }
+    mcp_bit_modify(0x2C /*CANINTF*/, 0xFC, 0x00);
+}
+
 void can_sol_task(void)
 {
     if (!g_can.ready) {
@@ -438,8 +529,10 @@ void can_sol_task(void)
     case ENG_SENDING:
         if (!mcp_tx_busy(TXB_ENGINE)) {
             s_eng.state = ENG_WAIT_RESP;
-        } else if ((int32_t)(now - (s_eng.start_ms + 30)) >= 0) {
-            /* not on the bus within 30 ms: count why, abort, let the engine retry later */
+        } else if ((int32_t)(now - (s_eng.start_ms + (g_can.bus_quiet ? 5u : 30u))) >= 0) {
+            /* not on the bus within 30 ms (5 ms for a probe on a quiet bus,
+             * which keeps the unacknowledged retransmissions short): count
+             * why, abort, let the engine retry later */
             uint8_t res = mcp_tx_result(TXB_ENGINE);
             if (res & 0x20) g_can.tx_mloa++;
             if (res & 0x10) g_can.tx_berr++;
@@ -450,18 +543,32 @@ void can_sol_task(void)
         }
         break;
 
+    case ENG_FC_SENDING:
+        if (!mcp_tx_busy(TXB_ENGINE)) {
+            s_eng.state = ENG_WAIT_CF;
+        } else if ((int32_t)(now - (s_eng.fc_start_ms + 30)) >= 0) {
+            mcp_tx_abort(TXB_ENGINE);
+            g_can.tx_errors++;
+            g_can.fc_timeouts++;
+            retry_or_fail("FC_TX_TIMEOUT");
+        }
+        break;
+
     case ENG_WAIT_RESP:
     case ENG_WAIT_CF:
         if (mcp_int_asserted()) {
-            can_frame_t f;
-            for (int i = 0; i < 4 && s_eng.state != ENG_GAP; i++) {
-                if (mcp_read_rx(0, &f)) handle_frame(&f);
-                else if (mcp_read_rx(1, &f)) handle_frame(&f);
-                else break;
+            can_frame_t f[2];
+            for (int i = 0; i < 2 && (s_eng.state == ENG_WAIT_RESP || s_eng.state == ENG_WAIT_CF); i++) {
+                int n = mcp_read_pending(f);
+                if (n == 0) break;
+                for (int k = 0; k < n; k++) {
+                    if (s_eng.state == ENG_WAIT_RESP || s_eng.state == ENG_WAIT_CF) handle_frame(&f[k]);
+                    else g_can.rx_other++;
+                }
             }
-            /* INT may also be an error flag: clear it so it does not stick. */
-            if (mcp_int_asserted() && !mcp_read_rx(0, &f) && !mcp_read_rx(1, &f))
-                mcp_bit_modify(0x2C /*CANINTF*/, 0xFC, 0x00);
+            /* INT may also be an error flag, and a full buffer that overflowed
+             * sets RXnOVR: count it (a lost frame) and clear both. */
+            rx_overflow_check();
         }
         if (s_eng.state != ENG_GAP && (int32_t)(now - s_eng.deadline_ms) >= 0) {
             if (s_eng.q.isotp && s_eng.state == ENG_WAIT_CF) {
@@ -478,9 +585,10 @@ void can_sol_task(void)
     /* Keep the receive buffers from sitting full while idle (stray traffic
      * that slipped through the filters would otherwise pin INT low). */
     if ((s_eng.state == ENG_IDLE || s_eng.state == ENG_GAP) && mcp_int_asserted()) {
-        can_frame_t f;
-        if (!mcp_read_rx(0, &f) && !mcp_read_rx(1, &f)) mcp_bit_modify(0x2C, 0xFC, 0x00);
-        else g_can.rx_other++;
+        can_frame_t f[2];
+        int n = mcp_read_pending(f);
+        if (n) g_can.rx_other += (uint32_t)n;
+        else rx_overflow_check();
     }
 }
 
@@ -563,7 +671,7 @@ void can_sol_action_mode(bool normal)
         if (g_can.tx_enabled && mcp_get_mode() == MCP_MODE_NORMAL) {   /* already there: no mode flip */
             out_json("{\"id\":0,\"d\":{\"msg\":\"CAN_MODE\",\"m\":\"NORMAL\"}}"); return;
         }
-        if (mcp_enable_tx()) { g_can.tx_enabled = true; out_json("{\"id\":0,\"d\":{\"msg\":\"CAN_MODE\",\"m\":\"NORMAL\"}}"); }
+        if (mcp_enable_tx()) { tec_forget(); g_can.tx_enabled = true; out_json("{\"id\":0,\"d\":{\"msg\":\"CAN_MODE\",\"m\":\"NORMAL\"}}"); }
         else out_sys_err("MODE_SWITCH_FAIL");
     } else {
         /* abandon any job, drop subscriptions (v2.x behaviour) */
@@ -605,6 +713,19 @@ void can_sol_action_sniff(bool on, bool chg, const uint32_t *ids, int n)
              g_can.sniff ? "true" : "false", g_can.sniff_chg ? "true" : "false", s_sn_n);
 }
 
+void can_sol_action_looptest(unsigned n)
+{
+    if (!g_can.ready) { out_sys_err("CAN_OFFLINE"); return; }
+    if (g_can.tx_enabled || g_can.sniff) { out_sys_err("CAN_BUSY"); return; }   /* only from idle LISTEN */
+    unsigned ff, reads, txf, rxb;
+    bool ok = mcp_loopback_test(n, &ff, &reads, &txf, &rxb);
+    s_filter_n = -1;
+    refresh_filters(true, NULL);            /* acceptance filters back (CONFIG -> LISTEN) */
+    mcp_flush_rx();
+    out_json("{\"id\":0,\"d\":{\"can_looptest\":{\"ok\":%s,\"n\":%u,\"reads\":%u,\"ff_reads\":%u,\"tx_fail\":%u,\"rx_bad\":%u,\"mode\":\"%s\"}}}",
+             ok ? "true" : "false", n, reads, ff, txf, rxb, mcp_mode_name(mcp_get_mode()));
+}
+
 void can_sol_emit_diag(void)
 {
     if (!mcp_present()) { out_json("{\"id\":0,\"d\":{\"can_diag\":{\"mode\":\"ABSENT\"}}}"); return; }
@@ -613,11 +734,14 @@ void can_sol_emit_diag(void)
     int nsubs = 0;
     for (int i = 0; i < CAN_MAX_SUBS; i++) if (g_can_subs[i].used) nsubs++;
     out_json("{\"id\":0,\"d\":{\"can_diag\":{\"mode\":\"%s\",\"tec\":%u,\"rec\":%u,\"eflg\":\"%02X\","
-             "\"req\":%lu,\"resp\":%lu,\"to\":%lu,\"txerr\":%lu,\"isotp_err\":%lu,\"other\":%lu,\"subs\":%d,\"eng\":%d,\"mode_fix\":%lu,\"reinit\":%lu,\"alive\":%s,\"resync\":%lu,\"tx_blocked\":%lu,\"mloa\":%lu,\"berr\":%lu,\"tx_to\":%lu}}}",
+             "\"req\":%lu,\"resp\":%lu,\"to\":%lu,\"txerr\":%lu,\"isotp_err\":%lu,\"other\":%lu,\"subs\":%d,\"eng\":%d,\"mode_fix\":%lu,\"reinit\":%lu,\"alive\":%s,\"resync\":%lu,\"tx_blocked\":%lu,\"mloa\":%lu,\"berr\":%lu,\"tx_to\":%lu,"
+             "\"busoff\":%lu,\"tec_up\":%lu,\"rxovr\":%lu,\"garbled\":%lu,\"badst\":%lu,\"fc_to\":%lu,\"quiet\":%d}}}",
              mcp_mode_name(mcp_get_mode()), tec, rec, eflg,
              (unsigned long)g_can.requests, (unsigned long)g_can.responses, (unsigned long)g_can.timeouts,
              (unsigned long)g_can.tx_errors, (unsigned long)g_can.isotp_errors, (unsigned long)g_can.rx_other,
-             nsubs, (int)s_eng.state, (unsigned long)g_can.mode_fixes, (unsigned long)g_can.reinits, mcp_alive() ? "true" : "false", (unsigned long)mcp_spi_resyncs(), (unsigned long)mcp_tx_blocked(), (unsigned long)g_can.tx_mloa, (unsigned long)g_can.tx_berr, (unsigned long)g_can.tx_abort_to);
+             nsubs, (int)s_eng.state, (unsigned long)g_can.mode_fixes, (unsigned long)g_can.reinits, mcp_alive() ? "true" : "false", (unsigned long)mcp_spi_resyncs(), (unsigned long)mcp_tx_blocked(), (unsigned long)g_can.tx_mloa, (unsigned long)g_can.tx_berr, (unsigned long)g_can.tx_abort_to,
+             (unsigned long)g_can.busoffs, (unsigned long)g_can.tec_up, (unsigned long)g_can.rx_overflows,
+             (unsigned long)mcp_rx_garbled(), (unsigned long)mcp_bad_status(), (unsigned long)g_can.fc_timeouts, g_can.bus_quiet ? 1 : 0);
     if (g_can.sniff)
         out_json("{\"id\":0,\"d\":{\"can_sniff\":{\"rx\":%lu,\"out\":%lu,\"ovr\":%lu}}}",
                  (unsigned long)g_can.sniff_rx, (unsigned long)g_can.sniff_out, (unsigned long)g_can.sniff_ovr);

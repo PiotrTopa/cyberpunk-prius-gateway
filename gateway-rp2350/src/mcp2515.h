@@ -42,6 +42,15 @@ bool     mcp_enable_tx(void);
 
 /* Read & release RX buffer 0 or 1. false if empty. */
 bool     mcp_read_rx(int buf, can_frame_t *f);
+/* Validated READ STATUS (bit 0 RX0IF, bit 1 RX1IF, bit 2 TXB0 TXREQ ...). false: answer invalid, nothing done. */
+bool     mcp_poll_status(uint8_t *st);
+/* Pending frames (0..2) in arrival order; a frame is released only after its bytes were read intact. */
+int      mcp_read_pending(can_frame_t out[2]);
+uint32_t mcp_bad_status(void);
+uint32_t mcp_rx_garbled(void);
+/* Bench/diagnostic: n frames through LOOPBACK mode (nothing reaches the bus). */
+bool     mcp_loopback_test(unsigned n, unsigned *ff_reads, unsigned *reads, unsigned *tx_fail, unsigned *rx_bad);
+
 /* true if the INT line is asserted (a receive buffer is full or an error is flagged) */
 bool     mcp_int_asserted(void);
 /* Discard anything pending in both receive buffers. */

@@ -204,13 +204,25 @@ bool mcp_set_mode(uint8_t mode)
     return false;
 }
 
+static void set_bit_timing(void);
+
+/* LISTEN -> NORMAL. The bit timing is written again and read back while the
+ * controller is still in CONFIG; NORMAL is requested only if all three CNF
+ * registers verify (a controller in NORMAL with wrong timing error-flags
+ * every frame on the bus, even without transmitting: 2026-11-06). Entering
+ * CONFIG clears TEC, REC and EFLG. */
 bool mcp_enable_tx(void)
 {
     if (!mcp_set_mode(MCP_MODE_CONFIG)) return false;
+    set_bit_timing();
     mcp_write_reg(R_EFLG, 0x00);
     mcp_write_reg(R_TEC, 0x00);
     mcp_write_reg(R_REC, 0x00);
     mcp_write_reg(R_CANINTF, 0x00);
+    if (!alive_once()) {                 /* mode valid + CNF1..3 as written */
+        mcp_spi_pause(2000);
+        if (!alive_once()) { mcp_set_mode(MCP_MODE_LISTEN); return false; }
+    }
     return mcp_set_mode(MCP_MODE_NORMAL);
 }
 
@@ -251,18 +263,39 @@ void mcp_set_filters(const uint32_t *ids, int n, bool accept_all)
         mcp_write_reg(R_RXB0CTRL, 0x64);
         mcp_write_reg(R_RXB1CTRL, 0x60);
     } else {
-        uint32_t mask, filt[6];
-        if (n <= 6) {
-            mask = 0x7FF;
-            for (int i = 0; i < 6; i++) filt[i] = ids[i < n ? i : n - 1];
+        /* RXB0 (mask 0, filters 0-1) rolls over into RXB1 (mask 1, filters
+         * 2-5) when it is full, RXB1 does not roll anywhere. So every id must
+         * match RXB0 to get two buffers of depth: an id matching only RXB1
+         * has a depth of one and loses a consecutive frame whenever the loop
+         * is 5 ms late (3.2.9 put the third response id on RXB1 alone).
+         *   n <= 2: exact filters on both buffers.
+         *   n  > 2: RXB0 takes a mask cover of all ids if that cover admits
+         *           at most 8 ids (0x7E8/0x7EA/0x7EB -> 0x7E8..0x7EB), else
+         *           the first two exactly; RXB1 takes up to four exactly,
+         *           or the cover. */
+        uint32_t diff = 0;
+        for (int i = 1; i < n; i++) diff |= ids[0] ^ ids[i];
+        uint32_t cover = 0x7FF & ~diff;
+        int wide = 0;
+        for (uint32_t b = diff & 0x7FF; b; b >>= 1) wide += (int)(b & 1);
+        uint32_t mask0, mask1, filt[6];
+        if (n <= 2 || wide > 3) {
+            mask0 = 0x7FF;
+            filt[0] = ids[0];
+            filt[1] = ids[n > 1 ? 1 : 0];
         } else {
-            uint32_t diff = 0;
-            for (int i = 1; i < n; i++) diff |= ids[0] ^ ids[i];
-            mask = 0x7FF & ~diff;
-            for (int i = 0; i < 6; i++) filt[i] = ids[0];
+            mask0 = cover;
+            filt[0] = filt[1] = ids[0];
         }
-        id_to_regs(mask, false, regs); write_regs(R_RXM0SIDH, regs, 4);
-        id_to_regs(mask, false, regs); write_regs(R_RXM1SIDH, regs, 4);
+        if (n <= 4) {
+            mask1 = 0x7FF;
+            for (int i = 0; i < 4; i++) filt[2 + i] = ids[i < n ? i : n - 1];
+        } else {
+            mask1 = cover;
+            for (int i = 0; i < 4; i++) filt[2 + i] = ids[0];
+        }
+        id_to_regs(mask0, false, regs); write_regs(R_RXM0SIDH, regs, 4);
+        id_to_regs(mask1, false, regs); write_regs(R_RXM1SIDH, regs, 4);
         for (int i = 0; i < 6; i++) {
             uint8_t reg = (i < 3) ? (uint8_t)(R_RXF0SIDH + 4 * i) : (uint8_t)(R_RXF3SIDH + 4 * (i - 3));
             id_to_regs(filt[i], false, regs);
@@ -274,6 +307,10 @@ void mcp_set_filters(const uint32_t *ids, int n, bool accept_all)
     }
     mcp_write_reg(R_CANINTF, 0x00);
     if (prev != MCP_MODE_CONFIG) {
+        /* Back to NORMAL only with the bit timing verified (a misframed
+         * filter write could have landed in CNF1..3); otherwise LISTEN, and
+         * the 1 Hz supervision re-initialises the controller. */
+        if (prev == MCP_MODE_NORMAL && !alive_once()) prev = MCP_MODE_LISTEN;
         for (int i = 0; i < 3 && !mcp_set_mode(prev); i++) sleep_us(200);
     }
 }
@@ -382,14 +419,93 @@ bool mcp_read_rx(int buf, can_frame_t *f)
     return true;
 }
 
+/* READ STATUS with the repeated data byte: the controller sends the same
+ * status byte for as long as it is clocked. A valid answer has two equal
+ * bytes and no TXB2 bits (TXB2 is never used). While the controller's own
+ * frame is on the wire the car-side module answers 0xFF to everything
+ * (one such read per transmitted frame on every drive, `resync` in can_diag);
+ * acting on that as "both receive buffers full" made the 3.2.9 engine read
+ * and release buffers blind. Invalid -> 2 ms pause, false, nothing touched. */
+static uint32_t s_bad_status;
+uint32_t mcp_bad_status(void) { return s_bad_status; }
+
+bool mcp_poll_status(uint8_t *st)
+{
+    uint8_t tx[3] = { I_READ_STAT, 0, 0 }, rx[3];
+    cs_low();
+    spi_write_read_blocking(SPI_PORT, tx, rx, 3);
+    cs_high();
+    if (rx[1] != rx[2] || (rx[1] & 0xC0)) {
+        s_bad_status++;
+        s_resyncs++;
+        mcp_spi_pause(2000);
+        return false;
+    }
+    *st = rx[1];
+    return true;
+}
+
+static uint32_t s_rx_garbled;
+uint32_t mcp_rx_garbled(void) { return s_rx_garbled; }
+
+/* Read one receive buffer WITHOUT releasing it (plain READ of RXBnSIDH..D7),
+ * check that the bytes can be a frame, and only then clear RXnIF. A garbled
+ * read leaves the frame in the controller for the next pass (READ RX BUFFER
+ * releases the buffer when CS rises, whatever the host received). */
+static bool read_rx_keep(int buf, can_frame_t *f)
+{
+    uint8_t tx[2 + 13] = { I_READ, (uint8_t)((buf == 0 ? R_RXB0CTRL : R_RXB1CTRL) + 1) };
+    uint8_t rx[2 + 13];
+    cs_low();
+    spi_write_read_blocking(SPI_PORT, tx, rx, sizeof(tx));
+    cs_high();
+    const uint8_t *r = rx + 2;
+    bool ext = (r[1] & 0x08) != 0;
+    /* RXBnSIDL bit 2 and RXBnDLC bit 7 are unimplemented and read 0; an
+     * answer of all ones (controller not driving SO) fails both. */
+    if ((r[1] & 0x04) || (r[4] & 0x80)) {
+        s_rx_garbled++;
+        s_resyncs++;
+        mcp_spi_pause(2000);
+        return false;
+    }
+    f->ext = ext;
+    if (ext) {
+        f->id = ((uint32_t)r[0] << 21) | (((uint32_t)r[1] & 0xE0) << 13) |
+                (((uint32_t)r[1] & 0x03) << 16) | ((uint32_t)r[2] << 8) | r[3];
+    } else {
+        f->id = ((uint32_t)r[0] << 3) | (r[1] >> 5);
+    }
+    f->dlc = r[4] & 0x0F;
+    if (f->dlc > 8) f->dlc = 8;
+    memcpy(f->data, r + 5, 8);
+    mcp_bit_modify(R_CANINTF, buf == 0 ? 0x01 : 0x02, 0x00);
+    return true;
+}
+
+/* Up to two pending frames in arrival order. Both buffers full means RXB0
+ * filled first and the next frame rolled over into RXB1, so RXB0 is the
+ * older one; both are taken from ONE status snapshot (3.2.9 polled RXB0
+ * again after reading it, so a third frame could overtake the one waiting
+ * in RXB1 -> ISO-TP sequence error). Returns the number of frames. */
+int mcp_read_pending(can_frame_t out[2])
+{
+    uint8_t st;
+    if (!mcp_poll_status(&st)) return 0;
+    int n = 0;
+    if ((st & 0x01) && read_rx_keep(0, &out[n])) n++;
+    if ((st & 0x02) && read_rx_keep(1, &out[n])) n++;
+    return n;
+}
+
 void mcp_flush_rx(void)
 {
     /* Bounded: a controller that answers 0xFF on SPI (lost power, loose
      * wire) reports "frame pending" forever and would hang the main loop
      * until the watchdog fires. Two buffers, so a few rounds are plenty. */
-    can_frame_t f;
-    for (int i = 0; i < 16; i++)
-        if (!mcp_read_rx(0, &f) && !mcp_read_rx(1, &f)) break;
+    can_frame_t f[2];
+    for (int i = 0; i < 8; i++)
+        if (mcp_read_pending(f) == 0) break;
 }
 
 /* After TXREQ cleared: 0 = sent, else TXBnCTRL error bits (TXERR 0x10, MLOA 0x20, ABTF 0x40). */
@@ -448,4 +564,46 @@ void mcp_get_errors(uint8_t *tec, uint8_t *rec, uint8_t *eflg)
     *tec  = mcp_read_reg(R_TEC);
     *rec  = mcp_read_reg(R_REC);
     *eflg = mcp_read_reg(R_EFLG);
+}
+
+/* SPI integrity while the controller transmits, without touching the bus.
+ * LOOPBACK mode sends TX buffers to the receive side internally; TXCAN stays
+ * recessive and the transceiver draws no dominant current. Each round loads
+ * and requests a frame, then reads TXB0CTRL unguarded every ~40 us for 600 us
+ * (longer than a frame) and counts 0xFF answers, then checks the frame came
+ * back intact. In the car in NORMAL mode one read per transmitted frame
+ * answers 0xFF (`resync`): if this test shows none, the 0xFF answers need
+ * the transceiver to drive the bus (module supply / ground under the
+ * dominant-bit current), not the controller's transmit logic or SPI timing.
+ * Only from LISTEN (TX disabled); returns to LISTEN. false = refused. */
+bool mcp_loopback_test(unsigned n, unsigned *ff_reads, unsigned *reads, unsigned *tx_fail, unsigned *rx_bad)
+{
+    *ff_reads = *reads = *tx_fail = *rx_bad = 0;
+    if (!s_present || !mcp_alive() || mcp_get_mode() != MCP_MODE_LISTEN) return false;
+    if (!mcp_set_mode(MCP_MODE_CONFIG)) return false;
+    mcp_write_reg(R_RXB0CTRL, 0x64);            /* accept anything for the test */
+    mcp_write_reg(R_RXB1CTRL, 0x60);
+    mcp_write_reg(R_CANINTF, 0x00);
+    bool ok = alive_once() && mcp_set_mode(MCP_MODE_LOOPBACK);
+    for (unsigned i = 0; ok && i < n; i++) {
+        can_frame_t f = { .id = 0x7DE, .ext = false, .dlc = 8,
+                          .data = { 0x02, 0x01, (uint8_t)i, 0, 0, 0, 0, 0 } }, g[2];
+        watchdog_update();
+        if (!mcp_tx(0, &f)) { (*tx_fail)++; continue; }
+        uint32_t t0 = time_us_32();
+        while ((uint32_t)(time_us_32() - t0) < 600) {
+            (*reads)++;
+            if (read_reg_raw(R_TXB0CTRL) == 0xFF) (*ff_reads)++;
+            busy_wait_us_32(20);
+        }
+        mcp_spi_pause(2000);
+        if (mcp_tx_busy(0)) { mcp_tx_abort(0); (*tx_fail)++; }
+        int got = mcp_read_pending(g);
+        if (got < 1 || g[0].id != f.id || g[0].dlc != 8 || memcmp(g[0].data, f.data, 8) != 0) (*rx_bad)++;
+    }
+    /* back to LISTEN through CONFIG; the caller restores the filters */
+    bool back = mcp_set_mode(MCP_MODE_CONFIG);
+    mcp_write_reg(R_CANINTF, 0x00);
+    back = mcp_set_mode(MCP_MODE_LISTEN) && back;
+    return ok && back;
 }

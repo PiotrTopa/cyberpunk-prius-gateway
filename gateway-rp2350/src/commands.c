@@ -235,8 +235,16 @@ static void handle_sys(const json_t *j, int d)
         if ((t = json_obj_get(j, d, "stmin")) >= 0 && json_get_long(j, t, &v) && v >= 0 && v <= 127)   g_can.isotp_stmin_ms = (uint8_t)v;
         if ((t = json_obj_get(j, d, "gap")) >= 0 && json_get_long(j, t, &v) && v >= 0 && v <= 5000)    g_can.inter_request_gap_ms = (uint16_t)v;
         if ((t = json_obj_get(j, d, "retries")) >= 0 && json_get_long(j, t, &v) && v >= 0 && v <= 5)   g_can.isotp_retries = (uint8_t)v;
-        out_json("{\"id\":0,\"d\":{\"msg\":\"CFG_UPDATED\",\"can_cfg\":{\"stmin\":%u,\"gap\":%u,\"retries\":%u}}}",
-                 g_can.isotp_stmin_ms, g_can.inter_request_gap_ms, g_can.isotp_retries);
+        if ((t = json_obj_get(j, d, "busoff_hold")) >= 0 && json_get_long(j, t, &v) && v >= 0 && v <= 600000) g_can.busoff_hold_ms = (uint32_t)v;
+        if ((t = json_obj_get(j, d, "quiet")) >= 0 && json_get_long(j, t, &v) && v >= 0 && v <= 60000)  g_can.quiet_probe_ms = (uint32_t)v;
+        if ((t = json_obj_get(j, d, "pad")) >= 0 && json_get_long(j, t, &v) && v >= 0 && v <= 255)      g_can.fc_pad = (uint8_t)v;
+        out_json("{\"id\":0,\"d\":{\"msg\":\"CFG_UPDATED\",\"can_cfg\":{\"stmin\":%u,\"gap\":%u,\"retries\":%u,\"busoff_hold\":%lu,\"quiet\":%lu,\"pad\":%u}}}",
+                 g_can.isotp_stmin_ms, g_can.inter_request_gap_ms, g_can.isotp_retries,
+                 (unsigned long)g_can.busoff_hold_ms, (unsigned long)g_can.quiet_probe_ms, g_can.fc_pad);
+    } else if (json_str_eq(j, a, "can_looptest")) {
+        long n = 20; json_get_long(j, json_obj_get(j, d, "n"), &n);
+        if (n < 1) n = 1; if (n > 100) n = 100;
+        can_sol_action_looptest((unsigned)n);
     } else if (json_str_eq(j, a, "log_rx")) {
         bool on = true;
         json_get_bool(j, json_obj_get(j, d, "on"), &on);

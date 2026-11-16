@@ -57,6 +57,15 @@ typedef struct {
     uint32_t sniff_ovr;         /* controller receive-buffer overflows */
     uint32_t mode_fixes;        /* controller found in the wrong mode and put back */
     uint32_t reinits;
+    /* 3.2.10 transmit supervision */
+    uint32_t busoffs;           /* bus-off recoveries seen (TEC fell without our doing) */
+    uint32_t tec_up;            /* sum of TEC increases: 8 per transmit error */
+    uint32_t rx_overflows;      /* EFLG RXnOVR events: a received frame was dropped */
+    uint32_t fc_timeouts;       /* flow control frame not on the bus within 30 ms */
+    uint32_t busoff_hold_ms;    /* no requests for this long after a bus-off (default 5000, 0 = off) */
+    uint32_t quiet_probe_ms;    /* request spacing while nothing acknowledges (default 1000, 0 = off) */
+    bool     bus_quiet;         /* three requests in a row never left the buffer */
+    uint8_t  fc_pad;            /* padding byte of the flow control frame (default 0x00) */
     uint32_t tx_mloa, tx_berr, tx_abort_to;   /* TX outcome causes */           /* controller re-initialised after it stopped responding */
 } can_sol_stats_t;
 
@@ -79,6 +88,9 @@ void can_sol_action_mode(bool normal);
 /* Passive pass-through: listen-only, accept all (or only `ids`), stream every
  * frame as {"id":1,"d":{"a":"sniff",...}}. Disables req/sub/tx while on. */
 void can_sol_action_sniff(bool on, bool chg, const uint32_t *ids, int n);
+
+/* Bench: loopback self test ({"a":"can_looptest"}); only while TX is disabled. */
+void can_sol_action_looptest(unsigned n);
 
 /* Periodic diagnostics line ({"can_diag":...}). */
 void can_sol_emit_diag(void);
