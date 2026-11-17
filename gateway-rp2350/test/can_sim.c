@@ -4,13 +4,16 @@
  * ECUs' ISO-TP side and of what the car-side module does while its own frame
  * is on the wire.
  *
- * Model of the module fault (as measured in the car, can_diag `resync`: one
- * 0xFF read per transmitted frame on every drive since 3.2.9): from the start
- * of our frame on the bus until BLACKOUT_TAIL_US after its end the controller
- * answers 0xFF on SO; the instruction itself is executed (SIM_EXEC=1) or
- * ignored (SIM_EXEC=0). A share of the transmissions is hit by an error
- * frame and retransmitted (TEC +8, -1 per success), which reproduces the TEC
- * sawtooth and the bus-offs.
+ * Model of the module as measured on the car 2026-11-17 (`can_txprobe`, panda
+ * acknowledging, ignition off): from SAG_FROM_US (50) into a frame of our own
+ * until BLACKOUT_TAIL_US (350) after its end the controller answers 0xFF on
+ * SO and ignores the instruction (SIM_EXEC=0; RESET was ignored too), and an
+ * SPI transaction between SAG_FROM_US and the end of the frame destroys the
+ * frame: error frame, TEC +8. Without SPI traffic in that window the frame
+ * goes out clean (2000 of 2000). A share of the attempts loses arbitration
+ * (SIM_ARB_PCT), and SIM_ERR_PCT can add errors that are not ours.
+ * One-shot mode (CANCTRL.OSM) is modelled: a lost or destroyed attempt clears
+ * TXREQ and sets MLOA / TXERR instead of being repeated.
  *
  * The same harness is compiled against the previous firmware sources
  * (test/run_can_sim.sh extracts them from git) to show what changed.
@@ -28,10 +31,13 @@
 #include <stdarg.h>
 
 /* ---- parameters (env) ---------------------------------------------------- */
-static int      P_EXEC = 1;            /* blackout: instructions still executed */
-static uint32_t P_TAIL_US = 150;       /* blackout after the end of our frame */
+static int      P_EXEC = 0;            /* blackout: instruction executed (1) or ignored (0, as measured) */
+static uint32_t P_TAIL_US = 350;       /* blackout after the end of our frame */
+static uint32_t P_SAG_FROM_US = 50;    /* blackout / vulnerable from this far into our frame */
+static int      P_KILL = 1;            /* an SPI transaction during our frame destroys it */
+static int      P_ARB_PCT = 10;        /* attempts that lose arbitration */
 static uint32_t P_CF_GAP_US = 0;       /* ECU consecutive-frame spacing; 0 = honour our STmin */
-static int      P_ERR_PCT = 25;        /* transmit attempts hit by an error frame */
+static int      P_ERR_PCT = 0;         /* transmit attempts hit by an error frame that is not our doing */
 static uint32_t P_STALL_PCT = 3;       /* main-loop passes that take 3 ms (USB, AVC-LAN work) */
 static int      P_BLACKOUT = 1;
 static int      P_BUS_DEAD = 0;        /* nothing acknowledges (ignition off) */
@@ -97,7 +103,8 @@ static int tx_buf = -1;
 static unsigned tx_attempts;
 static uint64_t black_from, black_to;
 static unsigned stat_tx_frames, stat_tx_errors, stat_busoff, stat_rxovr, stat_ff_answers;
-static unsigned stat_wrong_timing_normal;
+static unsigned stat_wrong_timing_normal, stat_killed, stat_arb_lost;
+static bool att_lost, att_killed;
 
 static void chip_reset(void)
 {
@@ -164,8 +171,13 @@ static void start_attempt(uint64_t at)
 {
     /* bus wait: the frame starts 0..800 us after the request (bus traffic) */
     tx_start_us = at + 60 + rnd() % 800;
-    tx_end_us = tx_start_us + 250;
-    if (P_BLACKOUT) { black_from = tx_start_us; black_to = tx_end_us + P_TAIL_US; }
+    att_killed = false;
+    att_lost = !P_BUS_DEAD && (int)(rnd() % 100) < P_ARB_PCT;
+    if (att_lost) { tx_end_us = tx_start_us + 30; }             /* gives way inside the identifier: no dominant load */
+    else {
+        tx_end_us = tx_start_us + 250;
+        if (P_BLACKOUT) { black_from = tx_start_us + P_SAG_FROM_US; black_to = tx_end_us + P_TAIL_US; }
+    }
     tx_attempts++;
 }
 static void rts(int b)
@@ -183,25 +195,34 @@ static void chip_events(void)
     while (tx_buf >= 0 && tx_end_us && sim_us >= tx_end_us) {
         uint8_t *c = &reg[0x30 + 0x10 * tx_buf];
         if (!(*c & 0x08)) { tx_buf = -1; tx_end_us = 0; break; }     /* aborted before it started */
+        bool osm = (reg[CANCTRL] & 0x08) != 0;
         if (mode() == 0x40) {                                         /* loopback: no bus, no errors */
-            *c &= (uint8_t)~0x08; reg[CANINTF] |= 0x04;
+            *c &= (uint8_t)~0x08; reg[CANINTF] |= (uint8_t)(0x04 << tx_buf);
             uint8_t *t = c + 1; bus_rx(std_id(t), t + 5);
             tx_buf = -1; tx_end_us = 0; break;
         }
-        bool err = P_BUS_DEAD || (int)(rnd() % 100) < P_ERR_PCT;
+        if (att_lost) {                                               /* arbitration lost: no error count */
+            stat_arb_lost++;
+            if (osm) { *c = (uint8_t)((*c & ~0x08) | 0x20); tx_buf = -1; tx_end_us = 0; break; }
+            start_attempt(tx_end_us + 250);                           /* after the winner's frame */
+            continue;
+        }
+        bool err = P_BUS_DEAD || att_killed || (int)(rnd() % 100) < P_ERR_PCT;
         if (err) {
             stat_tx_errors++;
+            if (att_killed) stat_killed++;
             if (!(P_BUS_DEAD && reg[TEC] >= 128)) {                   /* ACK errors stop at error passive */
                 unsigned t = reg[TEC] + 8u;
                 if (t > 255) { stat_busoff++; reg[TEC] = 0; reg[EFLG] &= (uint8_t)~0x20; }
                 else reg[TEC] = (uint8_t)t;
             }
+            if (osm) { *c = (uint8_t)((*c & ~0x08) | 0x10); tx_buf = -1; tx_end_us = 0; break; }
             start_attempt(tx_end_us + 30);                            /* error frame, then retransmission */
             continue;
         }
         if (reg[TEC]) reg[TEC]--;
         stat_tx_frames++;
-        *c &= (uint8_t)~0x08; reg[CANINTF] |= 0x04;
+        *c &= (uint8_t)~0x08; reg[CANINTF] |= (uint8_t)(0x04 << tx_buf);
         uint8_t *t = c + 1;
         uint32_t id = std_id(t); uint8_t d[8]; memcpy(d, t + 5, 8);
         tx_buf = -1; tx_end_us = 0;
@@ -216,6 +237,8 @@ static int spi_xfer(const uint8_t *tx, uint8_t *rx, size_t n)
     if (!rx) rx = dummy;
     adv(4);
     bool dark = P_BLACKOUT && sim_us >= black_from && sim_us < black_to;
+    if (P_KILL && tx_buf >= 0 && tx_end_us && !att_lost && sim_us >= tx_start_us + P_SAG_FROM_US && sim_us < tx_end_us)
+        att_killed = true;                                            /* SPI traffic while our frame is on the wire */
     adv((uint32_t)n * 8);
     memset(rx, 0, n);
     if (dark && !P_EXEC) { memset(rx, 0xFF, n); stat_ff_answers++; return (int)n; }
@@ -363,6 +386,9 @@ int main(void)
     if ((v = getenv("SIM_STALL_PCT"))) P_STALL_PCT = (uint32_t)atoi(v);
     if ((v = getenv("SIM_BLACKOUT"))) P_BLACKOUT = atoi(v);
     if ((v = getenv("SIM_BUS_DEAD"))) P_BUS_DEAD = atoi(v);
+    if ((v = getenv("SIM_KILL"))) P_KILL = atoi(v);
+    if ((v = getenv("SIM_ARB_PCT"))) P_ARB_PCT = atoi(v);
+    if ((v = getenv("SIM_SAG_FROM_US"))) P_SAG_FROM_US = (uint32_t)atoi(v);
     uint32_t secs = (v = getenv("SIM_SECONDS")) ? (uint32_t)atoi(v) : 300;
 
     chip_reset();
@@ -413,8 +439,9 @@ int main(void)
     printf("bus: frames %u (%.2f/s) attempts-with-error %u busoff %u rx-overflow %u ff-answers %u corrupt-replies %u normal-with-wrong-timing %u\n",
            stat_tx_frames, stat_tx_frames / (double)secs, stat_tx_errors, stat_busoff, stat_rxovr, stat_ff_answers,
            n_corrupt, stat_wrong_timing_normal);
-    printf("RESULT req=%lu resp=%lu isotp_err=%lu iso_failed=%lu frames=%u attempts=%u busoff=%u corrupt=%u busoff_msgs=%u quiet_msgs=%u badnormal=%u\n",
+    printf("RESULT req=%lu resp=%lu isotp_err=%lu iso_failed=%lu frames=%u attempts=%u busoff=%u corrupt=%u busoff_msgs=%u quiet_msgs=%u badnormal=%u killed=%u arb_lost=%u errors=%u failed=%lu\n",
            (unsigned long)g_can.requests, (unsigned long)g_can.responses, (unsigned long)g_can.isotp_errors, to_iso,
-           stat_tx_frames, stat_tx_frames + stat_tx_errors, stat_busoff, n_corrupt, n_busoff_msg, n_quiet_msg, stat_wrong_timing_normal);
+           stat_tx_frames, stat_tx_frames + stat_tx_errors, stat_busoff, n_corrupt, n_busoff_msg, n_quiet_msg, stat_wrong_timing_normal,
+           stat_killed, stat_arb_lost, stat_tx_errors, to_all);
     return 0;
 }

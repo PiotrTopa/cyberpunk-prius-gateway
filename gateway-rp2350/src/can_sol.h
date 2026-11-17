@@ -66,6 +66,11 @@ typedef struct {
     uint32_t quiet_probe_ms;    /* request spacing while nothing acknowledges (default 1000, 0 = off) */
     bool     bus_quiet;         /* three requests in a row never left the buffer */
     uint8_t  fc_pad;            /* padding byte of the flow control frame (default 0x00) */
+    /* 3.2.11: no SPI while our frame is on the wire */
+    uint32_t tx_settle_us;      /* INT low this long before the first SPI access (default 700) */
+    uint32_t tx_poll_us;        /* no INT this long after RTS: look whether the attempt was lost (default 1500) */
+    uint32_t tx_retries;        /* requests to send repeated after a lost one-shot attempt */
+    uint32_t tx_poll_bad;       /* looks that were answered 0xFF (our frame was on the wire) */
     uint32_t tx_mloa, tx_berr, tx_abort_to;   /* TX outcome causes */           /* controller re-initialised after it stopped responding */
 } can_sol_stats_t;
 
@@ -94,3 +99,5 @@ void can_sol_action_looptest(unsigned n);
 
 /* Periodic diagnostics line ({"can_diag":...}). */
 void can_sol_emit_diag(void);
+/* true while a frame of ours may be on the wire (no SPI traffic then) */
+bool can_sol_tx_in_flight(void);

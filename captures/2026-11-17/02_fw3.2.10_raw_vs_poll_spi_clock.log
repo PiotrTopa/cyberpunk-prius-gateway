@@ -1,0 +1,330 @@
+relay: b'{"accepted":true,"command":"set_relay","action":"SetRelayAction"}'
+[   0.03] panda (b'DEV-f120999e-DEBUG', '0902')
+[   4.76] silent check frames: 0
+[   4.77] GW: {"msg": "CFG_UPDATED", "can_cfg": {"stmin": 5, "gap": 5, "retries": 1, "busoff_hold": 0, "quiet": 0, "pad": 0}}
+[   8.01] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[   8.01] mode {'msg': 'CAN_MODE', 'm': 'NORMAL'}
+[   8.02] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[   8.02] peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[   8.14] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[   9.37] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[   9.37] E raw tx (no SPI during frame) spi 1M 250 peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[  10.59] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[  10.59] E raw tx (no SPI during frame) spi 1M 500 peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[  11.85] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[  11.85] E raw tx (no SPI during frame) spi 1M 750 peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[  13.13] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[  13.13] E raw tx (no SPI during frame) spi 1M 1000 peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[  18.11] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[  18.11] E raw tx (no SPI during frame) spi 1M panda saw {'7DF/0': 1000} tec 0 -> 0 | mode=NORMAL tec=0 rec=0 eflg=00 req=0 resp=0 to=0 txerr=0 isotp_err=0 other=0 resync=1 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=0 tec_up=0 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  23.56] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 1, "hold_ms": 0}
+[  24.25] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 2, "hold_ms": 0}
+[  24.77] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 3, "hold_ms": 0}
+[  25.19] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 4, "hold_ms": 0}
+[  25.64] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 5, "hold_ms": 0}
+[  26.18] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 6, "hold_ms": 0}
+[  26.66] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 7, "hold_ms": 0}
+[  27.39] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 8, "hold_ms": 0}
+[  28.08] GW: {"msg": "CAN_BUSOFF", "tec_before": 245, "n": 9, "hold_ms": 0}
+[  28.76] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 10, "hold_ms": 0}
+[  29.33] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 11, "hold_ms": 0}
+[  30.02] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 12, "hold_ms": 0}
+[  30.73] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 13, "hold_ms": 0}
+[  31.40] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 14, "hold_ms": 0}
+[  31.94] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 15, "hold_ms": 0}
+[  32.52] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 16, "hold_ms": 0}
+[  33.12] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 17, "hold_ms": 0}
+[  33.93] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 18, "hold_ms": 0}
+[  34.71] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 19, "hold_ms": 0}
+[  35.42] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 20, "hold_ms": 0}
+[  35.99] GW: {"msg": "CAN_BUSOFF", "tec_before": 242, "n": 21, "hold_ms": 0}
+[  36.46] GW: {"msg": "CAN_BUSOFF", "tec_before": 241, "n": 22, "hold_ms": 0}
+[  36.92] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 23, "hold_ms": 0}
+[  37.41] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 24, "hold_ms": 0}
+[  37.97] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 25, "hold_ms": 0}
+[  38.13] GW: {"msg": "UNSUB_ALL"}
+[  43.11] F poll spi 1M panda saw: {'7DF/0': 1000} | total mode=NORMAL tec=0 rec=0 eflg=00 req=1000 resp=0 to=1000 txerr=0 isotp_err=0 other=0 resync=946 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=25 tec_up=6022 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  43.11] GW: {"msg": "CFG_UPDATED", "can_spi_hz": 500000}
+[  43.11] {'msg': 'CFG_UPDATED', 'can_spi_hz': 500000}
+[  43.36] GW: {"can_spitest": {"n": 500, "bad_cnf": 0, "bad_mode": 0, "unstable": 0, "us": 231009}}
+[  43.36] spitest {'can_spitest': {'n': 500, 'bad_cnf': 0, 'bad_mode': 0, 'unstable': 0, 'us': 231009}}
+[  48.22] GW: {"msg": "CAN_BUSOFF", "tec_before": 244, "n": 26, "hold_ms": 0}
+[  48.28] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 27, "hold_ms": 0}
+[  48.36] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 28, "hold_ms": 0}
+[  48.44] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 29, "hold_ms": 0}
+[  48.52] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 30, "hold_ms": 0}
+[  48.58] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 31, "hold_ms": 0}
+[  48.66] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 32, "hold_ms": 0}
+[  48.74] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 33, "hold_ms": 0}
+[  48.83] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 34, "hold_ms": 0}
+[  48.90] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 35, "hold_ms": 0}
+[  48.97] GW: {"msg": "CAN_BUSOFF", "tec_before": 244, "n": 36, "hold_ms": 0}
+[  49.03] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 37, "hold_ms": 0}
+[  49.11] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 38, "hold_ms": 0}
+[  49.17] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 39, "hold_ms": 0}
+[  49.27] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 40, "hold_ms": 0}
+[  49.35] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 41, "hold_ms": 0}
+[  49.41] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 42, "hold_ms": 0}
+[  49.50] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 43, "hold_ms": 0}
+[  49.56] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 44, "hold_ms": 0}
+[  49.64] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 45, "hold_ms": 0}
+[  49.72] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 46, "hold_ms": 0}
+[  49.80] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 47, "hold_ms": 0}
+[  49.86] GW: {"msg": "CAN_BUSOFF", "tec_before": 244, "n": 48, "hold_ms": 0}
+[  49.93] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 49, "hold_ms": 0}
+[  50.01] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 50, "hold_ms": 0}
+[  50.09] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 51, "hold_ms": 0}
+[  50.15] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 52, "hold_ms": 0}
+[  50.23] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 53, "hold_ms": 0}
+[  50.29] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 54, "hold_ms": 0}
+[  50.39] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 55, "hold_ms": 0}
+[  50.47] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 56, "hold_ms": 0}
+[  50.53] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 57, "hold_ms": 0}
+[  50.61] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 58, "hold_ms": 0}
+[  50.68] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 59, "hold_ms": 0}
+[  50.76] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 60, "hold_ms": 0}
+[  50.82] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 61, "hold_ms": 0}
+[  50.90] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 62, "hold_ms": 0}
+[  50.98] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 63, "hold_ms": 0}
+[  51.06] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 64, "hold_ms": 0}
+[  51.12] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 65, "hold_ms": 0}
+[  51.21] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 66, "hold_ms": 0}
+[  51.27] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 67, "hold_ms": 0}
+[  51.35] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 68, "hold_ms": 0}
+[  51.43] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 69, "hold_ms": 0}
+[  51.51] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 70, "hold_ms": 0}
+[  51.59] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 71, "hold_ms": 0}
+[  51.68] GW: {"msg": "CAN_REINIT", "why": "BUSOFF", "ok": true, "n": 1}
+[  63.11] GW: {"msg": "UNSUB_ALL"}
+[  68.08] F poll spi 500000 panda saw: {'7DF/0': 220} | total mode=LISTEN tec=0 rec=0 eflg=00 req=221 resp=0 to=220 txerr=0 isotp_err=0 other=0 resync=267 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=46 tec_up=4483 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=1 mode_fix=0
+[  73.29] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[  73.29] re-enable {'msg': 'CAN_MODE', 'm': 'NORMAL'}
+[  78.12] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[  79.36] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[  79.36] E raw tx spi 500000 250 peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[  80.63] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[  80.63] E raw tx spi 500000 500 peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[  83.10] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[  83.10] E raw tx spi 500000 panda saw {'7DF/0': 500} tec 0 -> 0 | mode=NORMAL tec=0 rec=0 eflg=00 req=0 resp=0 to=0 txerr=0 isotp_err=0 other=0 resync=1 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=0 tec_up=0 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  83.11] GW: {"msg": "CFG_UPDATED", "can_spi_hz": 250000}
+[  83.11] {'msg': 'CFG_UPDATED', 'can_spi_hz': 250000}
+[  83.52] GW: {"can_spitest": {"n": 500, "bad_cnf": 0, "bad_mode": 0, "unstable": 0, "us": 392003}}
+[  83.52] spitest {'can_spitest': {'n': 500, 'bad_cnf': 0, 'bad_mode': 0, 'unstable': 0, 'us': 392003}}
+[  88.15] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 72, "hold_ms": 0}
+[  88.19] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 73, "hold_ms": 0}
+[  88.23] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 74, "hold_ms": 0}
+[  88.29] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 75, "hold_ms": 0}
+[  88.37] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 76, "hold_ms": 0}
+[  88.43] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 77, "hold_ms": 0}
+[  88.48] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 78, "hold_ms": 0}
+[  88.51] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 79, "hold_ms": 0}
+[  88.84] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 80, "hold_ms": 0}
+[  88.88] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 81, "hold_ms": 0}
+[  88.91] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 82, "hold_ms": 0}
+[  88.98] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 83, "hold_ms": 0}
+[  89.05] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 84, "hold_ms": 0}
+[  89.06] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 85, "hold_ms": 0}
+[  89.44] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 86, "hold_ms": 0}
+[  89.52] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 87, "hold_ms": 0}
+[  89.59] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 88, "hold_ms": 0}
+[  89.65] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 89, "hold_ms": 0}
+[  89.72] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 90, "hold_ms": 0}
+[  90.19] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 91, "hold_ms": 0}
+[  90.24] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 92, "hold_ms": 0}
+[  90.28] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 93, "hold_ms": 0}
+[  90.34] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 94, "hold_ms": 0}
+[  90.39] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 95, "hold_ms": 0}
+[  90.42] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 96, "hold_ms": 0}
+[  90.48] GW: {"msg": "CAN_BUSOFF", "tec_before": 246, "n": 97, "hold_ms": 0}
+[  90.80] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 98, "hold_ms": 0}
+[  90.87] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 99, "hold_ms": 0}
+[  90.92] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 100, "hold_ms": 0}
+[  90.95] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 101, "hold_ms": 0}
+[  91.01] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 102, "hold_ms": 0}
+[  91.06] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 103, "hold_ms": 0}
+[  91.09] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 104, "hold_ms": 0}
+[  91.17] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 105, "hold_ms": 0}
+[  91.56] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 106, "hold_ms": 0}
+[  91.81] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 107, "hold_ms": 0}
+[  91.88] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 108, "hold_ms": 0}
+[  91.92] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 109, "hold_ms": 0}
+[  91.95] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 110, "hold_ms": 0}
+[  92.23] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 111, "hold_ms": 0}
+[  92.26] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 112, "hold_ms": 0}
+[  92.31] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 113, "hold_ms": 0}
+[  92.56] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 114, "hold_ms": 0}
+[  92.64] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 115, "hold_ms": 0}
+[  92.74] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 116, "hold_ms": 0}
+[  92.82] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 117, "hold_ms": 0}
+[  93.07] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 118, "hold_ms": 0}
+[  93.14] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 119, "hold_ms": 0}
+[  93.40] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 120, "hold_ms": 0}
+[  93.46] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 121, "hold_ms": 0}
+[  93.55] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 122, "hold_ms": 0}
+[  93.60] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 123, "hold_ms": 0}
+[  93.73] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 124, "hold_ms": 0}
+[  93.78] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 125, "hold_ms": 0}
+[  93.81] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 126, "hold_ms": 0}
+[  93.88] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 127, "hold_ms": 0}
+[  93.95] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 128, "hold_ms": 0}
+[  94.12] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 129, "hold_ms": 0}
+[  94.18] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 130, "hold_ms": 0}
+[  94.31] GW: {"msg": "CAN_BUSOFF", "tec_before": 246, "n": 131, "hold_ms": 0}
+[  94.67] GW: {"msg": "CAN_REINIT", "why": "BUSOFF", "ok": true, "n": 2}
+[ 103.10] GW: {"msg": "UNSUB_ALL"}
+[ 108.08] F poll spi 250000 panda saw: {'7DF/0': 409} | total mode=LISTEN tec=0 rec=0 eflg=00 req=410 resp=0 to=409 txerr=0 isotp_err=0 other=0 resync=604 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=60 tec_up=10690 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=1 mode_fix=0
+[ 113.29] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[ 113.29] re-enable {'msg': 'CAN_MODE', 'm': 'NORMAL'}
+[ 118.08] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[ 119.30] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[ 119.30] E raw tx spi 250000 250 peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[ 120.53] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[ 120.53] E raw tx spi 250000 500 peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[ 123.10] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[ 123.10] E raw tx spi 250000 panda saw {'7DF/0': 500} tec 0 -> 0 | mode=NORMAL tec=0 rec=0 eflg=00 req=0 resp=0 to=0 txerr=0 isotp_err=0 other=0 resync=1 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=0 tec_up=0 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[ 123.11] GW: {"msg": "CFG_UPDATED", "can_spi_hz": 99681}
+[ 123.11] {'msg': 'CFG_UPDATED', 'can_spi_hz': 99681}
+[ 124.00] GW: {"can_spitest": {"n": 500, "bad_cnf": 0, "bad_mode": 0, "unstable": 0, "us": 878999}}
+[ 124.00] spitest {'can_spitest': {'n': 500, 'bad_cnf': 0, 'bad_mode': 0, 'unstable': 0, 'us': 878999}}
+[ 143.09] GW: {"msg": "UNSUB_ALL"}
+[ 148.07] F poll spi 100000 panda saw: {'7DF/0': 790} | total mode=NORMAL tec=231 rec=0 eflg=15 req=790 resp=0 to=790 txerr=0 isotp_err=0 other=0 resync=1575 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=0 tec_up=8647 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[ 153.11] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 231, "eflg": "15", "txb0": "10", "int": 0}}
+[ 154.48] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 141, "eflg": "15", "txb0": "10", "int": 0}}
+[ 154.49] E raw tx spi 100000 250 peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 141, 'eflg': '15', 'txb0': '10', 'int': 0}
+[ 155.96] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 67, "eflg": "00", "txb0": "10", "int": 0}}
+[ 155.96] E raw tx spi 100000 500 peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 67, 'eflg': '00', 'txb0': '10', 'int': 0}
+[ 158.09] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 67, "eflg": "00", "txb0": "10", "int": 0}}
+[ 158.09] E raw tx spi 100000 panda saw {'7DF/0': 500} tec 231 -> 67 | mode=NORMAL tec=67 rec=0 eflg=00 req=0 resp=0 to=0 txerr=0 isotp_err=0 other=0 resync=221 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=0 tec_up=0 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[ 158.10] GW: {"msg": "CFG_UPDATED", "can_spi_hz": 992063}
+[ 158.10] {'msg': 'CFG_UPDATED', 'can_spi_hz': 992063}
+[ 158.11] GW: {"msg": "CFG_UPDATED", "can_gap_us": 100}
+[ 158.11] {'msg': 'CFG_UPDATED', 'can_gap_us': 100}
+[ 163.11] GW: {"msg": "CAN_BUSOFF", "tec_before": 231, "n": 132, "hold_ms": 0}
+[ 163.22] GW: {"msg": "CAN_BUSOFF", "tec_before": 244, "n": 133, "hold_ms": 0}
+[ 163.35] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 134, "hold_ms": 0}
+[ 163.49] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 135, "hold_ms": 0}
+[ 163.62] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 136, "hold_ms": 0}
+[ 163.75] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 137, "hold_ms": 0}
+[ 163.88] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 138, "hold_ms": 0}
+[ 164.00] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 139, "hold_ms": 0}
+[ 164.15] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 140, "hold_ms": 0}
+[ 164.28] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 141, "hold_ms": 0}
+[ 164.41] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 142, "hold_ms": 0}
+[ 164.53] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 143, "hold_ms": 0}
+[ 164.66] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 144, "hold_ms": 0}
+[ 164.79] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 145, "hold_ms": 0}
+[ 164.92] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 146, "hold_ms": 0}
+[ 165.04] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 147, "hold_ms": 0}
+[ 165.18] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 148, "hold_ms": 0}
+[ 165.30] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 149, "hold_ms": 0}
+[ 165.43] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 150, "hold_ms": 0}
+[ 165.56] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 151, "hold_ms": 0}
+[ 165.70] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 152, "hold_ms": 0}
+[ 165.83] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 153, "hold_ms": 0}
+[ 165.97] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 154, "hold_ms": 0}
+[ 166.10] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 155, "hold_ms": 0}
+[ 166.24] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 156, "hold_ms": 0}
+[ 166.37] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 157, "hold_ms": 0}
+[ 166.52] GW: {"msg": "CAN_BUSOFF", "tec_before": 247, "n": 158, "hold_ms": 0}
+[ 166.64] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 159, "hold_ms": 0}
+[ 166.77] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 160, "hold_ms": 0}
+[ 166.90] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 161, "hold_ms": 0}
+[ 167.04] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 162, "hold_ms": 0}
+[ 167.17] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 163, "hold_ms": 0}
+[ 167.30] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 164, "hold_ms": 0}
+[ 167.43] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 165, "hold_ms": 0}
+[ 167.56] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 166, "hold_ms": 0}
+[ 167.70] GW: {"msg": "CAN_BUSOFF", "tec_before": 247, "n": 167, "hold_ms": 0}
+[ 167.83] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 168, "hold_ms": 0}
+[ 167.97] GW: {"msg": "CAN_BUSOFF", "tec_before": 247, "n": 169, "hold_ms": 0}
+[ 168.10] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 170, "hold_ms": 0}
+[ 168.25] GW: {"msg": "CAN_BUSOFF", "tec_before": 247, "n": 171, "hold_ms": 0}
+[ 168.37] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 172, "hold_ms": 0}
+[ 168.50] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 173, "hold_ms": 0}
+[ 168.63] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 174, "hold_ms": 0}
+[ 168.77] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 175, "hold_ms": 0}
+[ 168.90] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 176, "hold_ms": 0}
+[ 169.04] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 177, "hold_ms": 0}
+[ 169.17] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 178, "hold_ms": 0}
+[ 169.32] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 179, "hold_ms": 0}
+[ 169.45] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 180, "hold_ms": 0}
+[ 169.59] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 181, "hold_ms": 0}
+[ 169.72] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 182, "hold_ms": 0}
+[ 169.84] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 183, "hold_ms": 0}
+[ 169.97] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 184, "hold_ms": 0}
+[ 170.10] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 185, "hold_ms": 0}
+[ 170.23] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 186, "hold_ms": 0}
+[ 170.35] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 187, "hold_ms": 0}
+[ 170.48] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 188, "hold_ms": 0}
+[ 170.61] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 189, "hold_ms": 0}
+[ 170.74] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 190, "hold_ms": 0}
+[ 170.87] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 191, "hold_ms": 0}
+[ 171.00] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 192, "hold_ms": 0}
+[ 171.12] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 193, "hold_ms": 0}
+[ 171.25] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 194, "hold_ms": 0}
+[ 171.40] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 195, "hold_ms": 0}
+[ 171.52] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 196, "hold_ms": 0}
+[ 171.65] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 197, "hold_ms": 0}
+[ 171.78] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 198, "hold_ms": 0}
+[ 171.92] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 199, "hold_ms": 0}
+[ 172.05] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 200, "hold_ms": 0}
+[ 172.18] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 201, "hold_ms": 0}
+[ 172.33] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 202, "hold_ms": 0}
+[ 172.45] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 203, "hold_ms": 0}
+[ 172.60] GW: {"msg": "CAN_BUSOFF", "tec_before": 247, "n": 204, "hold_ms": 0}
+[ 172.72] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 205, "hold_ms": 0}
+[ 172.85] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 206, "hold_ms": 0}
+[ 172.98] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 207, "hold_ms": 0}
+[ 173.12] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 208, "hold_ms": 0}
+[ 173.25] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 209, "hold_ms": 0}
+[ 173.39] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 210, "hold_ms": 0}
+[ 173.52] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 211, "hold_ms": 0}
+[ 173.65] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 212, "hold_ms": 0}
+[ 173.78] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 213, "hold_ms": 0}
+[ 173.90] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 214, "hold_ms": 0}
+[ 174.05] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 215, "hold_ms": 0}
+[ 174.18] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 216, "hold_ms": 0}
+[ 174.32] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 217, "hold_ms": 0}
+[ 174.45] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 218, "hold_ms": 0}
+[ 174.58] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 219, "hold_ms": 0}
+[ 174.70] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 220, "hold_ms": 0}
+[ 174.83] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 221, "hold_ms": 0}
+[ 174.96] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 222, "hold_ms": 0}
+[ 175.09] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 223, "hold_ms": 0}
+[ 175.22] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 224, "hold_ms": 0}
+[ 175.35] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 225, "hold_ms": 0}
+[ 175.49] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 226, "hold_ms": 0}
+[ 175.62] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 227, "hold_ms": 0}
+[ 175.75] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 228, "hold_ms": 0}
+[ 175.89] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 229, "hold_ms": 0}
+[ 176.02] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 230, "hold_ms": 0}
+[ 176.17] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 231, "hold_ms": 0}
+[ 176.29] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 232, "hold_ms": 0}
+[ 176.44] GW: {"msg": "CAN_BUSOFF", "tec_before": 247, "n": 233, "hold_ms": 0}
+[ 176.56] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 234, "hold_ms": 0}
+[ 176.69] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 235, "hold_ms": 0}
+[ 176.83] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 236, "hold_ms": 0}
+[ 176.96] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 237, "hold_ms": 0}
+[ 177.11] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 238, "hold_ms": 0}
+[ 177.24] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 239, "hold_ms": 0}
+[ 177.38] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 240, "hold_ms": 0}
+[ 177.50] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 241, "hold_ms": 0}
+[ 177.65] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 242, "hold_ms": 0}
+[ 177.78] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 243, "hold_ms": 0}
+[ 177.92] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 244, "hold_ms": 0}
+[ 178.05] GW: {"msg": "UNSUB_ALL"}
+[ 178.06] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 245, "hold_ms": 0}
+[ 183.03] G poll spi 1M gap 100 us panda saw: {'7DF/0': 935} | total mode=NORMAL tec=143 rec=0 eflg=15 req=935 resp=0 to=935 txerr=0 isotp_err=0 other=0 resync=1042 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=114 tec_up=15963 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[ 183.05] GW: {"msg": "CFG_UPDATED", "can_gap_us": 300}
+[ 183.05] {'msg': 'CFG_UPDATED', 'can_gap_us': 300}
+[ 203.08] GW: {"msg": "UNSUB_ALL"}
+[ 208.06] G poll spi 1M gap 300 us panda saw: {'7DF/0': 883} | total mode=NORMAL tec=0 rec=0 eflg=00 req=883 resp=0 to=883 txerr=0 isotp_err=0 other=0 resync=883 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=0 tec_up=0 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[ 208.07] GW: {"msg": "CFG_UPDATED", "can_gap_us": 20}
+[ 208.07] {'msg': 'CFG_UPDATED', 'can_gap_us': 20}
+[ 208.09] GW: {"msg": "CFG_UPDATED", "can_cfg": {"stmin": 5, "gap": 5, "retries": 1, "busoff_hold": 5000, "quiet": 1000, "pad": 0}}
+[ 208.10] GW: {"msg": "UNSUB_ALL"}
+[ 208.20] GW: {"msg": "CAN_MODE", "m": "LISTEN"}
+[ 208.42] GW: {"can_peek": {"canstat": "60", "canctrl": "67", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[ 208.42] final gw peek {'canstat': '60', 'canctrl': '67', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[ 211.64] final panda safety_mode 0
+backend restarted

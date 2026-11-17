@@ -1,0 +1,234 @@
+relay: b'{"accepted":true,"command":"set_relay","action":"SetRelayAction"}'
+== before
+{"msg": "IDENT", "role": "gateway", "ver": "3.2.10-p1", "board": "waveshare_rp2040_zero", "wdt": 0}   rtt=6.1 ms
+{"id":0,"d":{"msg":"BOOTSEL"}}
+no drive after 12 s; dwc3 rebind
+[119053.112500] usb 1-1.1: USB disconnect, device number 73
+[119053.113425] usb 1-1.3.4: USB disconnect, device number 103
+[119053.129638] usb 1-1.3: USB disconnect, device number 101
+copied /tmp/gw-p2.uf2
+== after
+{"msg": "IDENT", "role": "gateway", "ver": "3.2.10-p2", "board": "waveshare_rp2040_zero", "wdt": 1}   rtt=9.1 ms
+[   0.03] panda (b'DEV-f120999e-DEBUG', '0902')
+[   4.03] silent check frames: 0
+[   4.05] GW: {"msg": "CFG_UPDATED", "can_cfg": {"stmin": 5, "gap": 5, "retries": 1, "busoff_hold": 0, "quiet": 0, "pad": 0}}
+[   4.06] GW: {"msg": "CFG_UPDATED", "can_guard": false}
+[   6.56] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[   6.56] mode {'msg': 'CAN_MODE', 'm': 'NORMAL'}
+[   6.57] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[   6.57] peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[   6.57] op1 READ TXB0CTRL, id 7DF fill 00 (dominant-heavy data)
+[   6.70] GW: {"can_txprobe": {"op": 1, "d": 0, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=0: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[   6.82] GW: {"can_txprobe": {"op": 1, "d": 20, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=20: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[   6.94] GW: {"can_txprobe": {"op": 1, "d": 40, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=40: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[   7.06] GW: {"can_txprobe": {"op": 1, "d": 60, "n": 16, "ff": 9, "ok": 4, "other": 3, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=60: ff 9 ok 4 oth 3 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[   7.25] GW: {"can_txprobe": {"op": 1, "d": 80, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 1088, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 8, "last": "FFFFFF", "tec": 111}}
+    d=80: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[   7.52] GW: {"can_txprobe": {"op": 1, "d": 100, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 2160, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 16, "last": "FFFFFF", "tec": 135}}
+    d=100: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[   7.78] GW: {"can_txprobe": {"op": 1, "d": 140, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 2288, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 16, "last": "FFFFFF", "tec": 143}}
+    d=140: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[   8.05] GW: {"can_txprobe": {"op": 1, "d": 180, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 2288, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 16, "last": "FFFFFF", "tec": 143}}
+    d=180: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[   8.26] GW: {"can_txprobe": {"op": 1, "d": 220, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 10, "tec_up": 1430, "busy": 0, "txerr": 10, "mloa": 0, "late_ff": 0, "skip": 10, "last": "FFFFFF", "tec": 143}}
+    d=220: ff 16 ok 0 oth 0 | hits 10/16 txerr 10 busy 0 last FFFFFF
+[   8.39] GW: {"can_txprobe": {"op": 1, "d": 240, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 1, "last": "FFFFFF", "tec": 0}}
+    d=240: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[   8.51] GW: {"can_txprobe": {"op": 1, "d": 260, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=260: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[   8.63] GW: {"can_txprobe": {"op": 1, "d": 280, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=280: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[   8.76] GW: {"can_txprobe": {"op": 1, "d": 300, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=300: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[   8.88] GW: {"can_txprobe": {"op": 1, "d": 340, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=340: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[   9.01] GW: {"can_txprobe": {"op": 1, "d": 400, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=400: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[   9.14] GW: {"can_txprobe": {"op": 1, "d": 600, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=600: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[   9.26] GW: {"can_txprobe": {"op": 1, "d": 1000, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=1000: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[   9.38] GW: {"can_txprobe": {"op": 1, "d": 2000, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=2000: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[   9.38] op1 READ TXB0CTRL, id 7DF fill FF (recessive-heavy data)
+[   9.51] GW: {"can_txprobe": {"op": 1, "d": 0, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=0: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[   9.63] GW: {"can_txprobe": {"op": 1, "d": 20, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=20: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[   9.75] GW: {"can_txprobe": {"op": 1, "d": 40, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=40: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[   9.87] GW: {"can_txprobe": {"op": 1, "d": 60, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=60: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[   9.99] GW: {"can_txprobe": {"op": 1, "d": 80, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=80: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[  10.11] GW: {"can_txprobe": {"op": 1, "d": 100, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=100: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[  10.24] GW: {"can_txprobe": {"op": 1, "d": 140, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=140: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[  10.35] GW: {"can_txprobe": {"op": 1, "d": 180, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=180: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[  10.47] GW: {"can_txprobe": {"op": 1, "d": 220, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=220: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  10.60] GW: {"can_txprobe": {"op": 1, "d": 240, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=240: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  10.72] GW: {"can_txprobe": {"op": 1, "d": 260, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=260: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  10.84] GW: {"can_txprobe": {"op": 1, "d": 280, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=280: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  10.96] GW: {"can_txprobe": {"op": 1, "d": 300, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=300: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  11.09] GW: {"can_txprobe": {"op": 1, "d": 340, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=340: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  11.21] GW: {"can_txprobe": {"op": 1, "d": 400, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=400: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  11.33] GW: {"can_txprobe": {"op": 1, "d": 600, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=600: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  11.45] GW: {"can_txprobe": {"op": 1, "d": 1000, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=1000: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  11.57] GW: {"can_txprobe": {"op": 1, "d": 2000, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=2000: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  11.57] op1 READ TXB0CTRL, id 7DF fill 55
+[  11.69] GW: {"can_txprobe": {"op": 1, "d": 0, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=0: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[  11.82] GW: {"can_txprobe": {"op": 1, "d": 20, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=20: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[  11.94] GW: {"can_txprobe": {"op": 1, "d": 40, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=40: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[  12.06] GW: {"can_txprobe": {"op": 1, "d": 60, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=60: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[  12.18] GW: {"can_txprobe": {"op": 1, "d": 80, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=80: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[  12.33] GW: {"can_txprobe": {"op": 1, "d": 100, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 15, "tec_up": 633, "busy": 0, "txerr": 15, "mloa": 0, "late_ff": 0, "skip": 4, "last": "FFFFFF", "tec": 141}}
+    d=100: ff 16 ok 0 oth 0 | hits 15/16 txerr 15 busy 0 last FFFFFF
+[  12.60] GW: {"can_txprobe": {"op": 1, "d": 140, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 1944, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 16, "last": "FFFFFF", "tec": 103}}
+    d=140: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  12.87] GW: {"can_txprobe": {"op": 1, "d": 180, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 2160, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 16, "last": "FFFFFF", "tec": 135}}
+    d=180: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  12.99] GW: {"can_txprobe": {"op": 1, "d": 220, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 1, "last": "FFFFFF", "tec": 0}}
+    d=220: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  13.12] GW: {"can_txprobe": {"op": 1, "d": 240, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=240: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  13.24] GW: {"can_txprobe": {"op": 1, "d": 260, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=260: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  13.36] GW: {"can_txprobe": {"op": 1, "d": 280, "n": 16, "ff": 15, "ok": 1, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=280: ff 15 ok 1 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  13.48] GW: {"can_txprobe": {"op": 1, "d": 300, "n": 16, "ff": 1, "ok": 15, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=300: ff 1 ok 15 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  13.60] GW: {"can_txprobe": {"op": 1, "d": 340, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=340: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  13.72] GW: {"can_txprobe": {"op": 1, "d": 400, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=400: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  13.85] GW: {"can_txprobe": {"op": 1, "d": 600, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=600: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  13.98] GW: {"can_txprobe": {"op": 1, "d": 1000, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=1000: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  14.11] GW: {"can_txprobe": {"op": 1, "d": 2000, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=2000: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  14.11] op1 READ TXB0CTRL, id 000 fill 00 (dominant from the start)
+[  14.24] GW: {"can_txprobe": {"op": 1, "d": 0, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=0: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[  14.36] GW: {"can_txprobe": {"op": 1, "d": 20, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF08", "tec": 0}}
+    d=20: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF08
+[  14.48] GW: {"can_txprobe": {"op": 1, "d": 40, "n": 16, "ff": 1, "ok": 12, "other": 3, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF07", "tec": 0}}
+    d=40: ff 1 ok 12 oth 3 | hits 0/16 txerr 0 busy 0 last FFFF07
+[  14.64] GW: {"can_txprobe": {"op": 1, "d": 60, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 600, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 5, "last": "FFFFFF", "tec": 31}}
+    d=60: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  14.91] GW: {"can_txprobe": {"op": 1, "d": 80, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 2136, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 15, "last": "FFFFFF", "tec": 135}}
+    d=80: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  15.18] GW: {"can_txprobe": {"op": 1, "d": 100, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 2160, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 16, "last": "FFFFFF", "tec": 135}}
+    d=100: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  15.45] GW: {"can_txprobe": {"op": 1, "d": 140, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 2288, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 16, "last": "FFFFFF", "tec": 143}}
+    d=140: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  15.72] GW: {"can_txprobe": {"op": 1, "d": 180, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 2288, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 16, "last": "FFFFFF", "tec": 143}}
+    d=180: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  16.00] GW: {"can_txprobe": {"op": 1, "d": 220, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 2288, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 16, "last": "FFFFFF", "tec": 143}}
+    d=220: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  16.14] GW: {"can_txprobe": {"op": 1, "d": 240, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 1, "last": "FFFFFF", "tec": 0}}
+    d=240: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  16.26] GW: {"can_txprobe": {"op": 1, "d": 260, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=260: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  16.38] GW: {"can_txprobe": {"op": 1, "d": 280, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=280: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  16.50] GW: {"can_txprobe": {"op": 1, "d": 300, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=300: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  16.62] GW: {"can_txprobe": {"op": 1, "d": 340, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=340: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  16.74] GW: {"can_txprobe": {"op": 1, "d": 400, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=400: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  16.87] GW: {"can_txprobe": {"op": 1, "d": 600, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=600: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  16.99] GW: {"can_txprobe": {"op": 1, "d": 1000, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=1000: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  17.11] GW: {"can_txprobe": {"op": 1, "d": 2000, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+    d=2000: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  17.44] GW: {"can_txprobe": {"op": 0, "d": 100, "n": 50, "ff": 0, "ok": 50, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "000000", "tec": 0}}
+[  17.44] op0 no SPI, fill 00: d=100: ff 0 ok 50 oth 0 | hits 0/50 txerr 0 busy 0 last 000000
+[  17.44] op2 three clocked bytes, CS HIGH, fill 00
+[  17.56] GW: {"can_txprobe": {"op": 2, "d": 20, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=20: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  17.68] GW: {"can_txprobe": {"op": 2, "d": 80, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=80: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  17.80] GW: {"can_txprobe": {"op": 2, "d": 140, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=140: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  17.92] GW: {"can_txprobe": {"op": 2, "d": 220, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=220: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  18.05] GW: {"can_txprobe": {"op": 2, "d": 300, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=300: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  18.05] op3 CS low 10 us, no clock, fill 00
+[  18.17] GW: {"can_txprobe": {"op": 3, "d": 20, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "000000", "tec": 0}}
+    d=20: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last 000000
+[  18.29] GW: {"can_txprobe": {"op": 3, "d": 80, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "000000", "tec": 0}}
+    d=80: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last 000000
+[  18.41] GW: {"can_txprobe": {"op": 3, "d": 140, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "000000", "tec": 0}}
+    d=140: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last 000000
+[  18.53] GW: {"can_txprobe": {"op": 3, "d": 220, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "000000", "tec": 0}}
+    d=220: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last 000000
+[  18.65] GW: {"can_txprobe": {"op": 3, "d": 300, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "000000", "tec": 0}}
+    d=300: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last 000000
+[  18.65] op4 READ STATUS, fill 00
+[  18.78] GW: {"can_txprobe": {"op": 4, "d": 20, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FF0C0C", "tec": 0}}
+    d=20: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FF0C0C
+[  19.01] GW: {"can_txprobe": {"op": 4, "d": 80, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 1248, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 10, "last": "FFFFFF", "tec": 142}}
+    d=80: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  19.27] GW: {"can_txprobe": {"op": 4, "d": 140, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 2288, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 16, "last": "FFFFFF", "tec": 143}}
+    d=140: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  19.46] GW: {"can_txprobe": {"op": 4, "d": 220, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 7, "tec_up": 1001, "busy": 0, "txerr": 7, "mloa": 0, "late_ff": 0, "skip": 8, "last": "FFFFFF", "tec": 0}}
+    d=220: ff 16 ok 0 oth 0 | hits 7/16 txerr 7 busy 0 last FFFFFF
+[  19.58] GW: {"can_txprobe": {"op": 4, "d": 300, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=300: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  19.58] op5 READ CNF1, fill 00
+[  19.70] GW: {"can_txprobe": {"op": 5, "d": 20, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFC0", "tec": 0}}
+    d=20: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFC0
+[  19.89] GW: {"can_txprobe": {"op": 5, "d": 80, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 1024, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 7, "last": "FFFFFF", "tec": 142}}
+    d=80: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  20.16] GW: {"can_txprobe": {"op": 5, "d": 140, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 16, "tec_up": 2288, "busy": 0, "txerr": 16, "mloa": 0, "late_ff": 0, "skip": 16, "last": "FFFFFF", "tec": 143}}
+    d=140: ff 16 ok 0 oth 0 | hits 16/16 txerr 16 busy 0 last FFFFFF
+[  20.41] GW: {"can_txprobe": {"op": 5, "d": 220, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 12, "tec_up": 1716, "busy": 0, "txerr": 12, "mloa": 0, "late_ff": 0, "skip": 13, "last": "FFFFFF", "tec": 0}}
+    d=220: ff 16 ok 0 oth 0 | hits 12/16 txerr 12 busy 0 last FFFFFF
+[  20.54] GW: {"can_txprobe": {"op": 5, "d": 300, "n": 16, "ff": 16, "ok": 0, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFFFF", "tec": 0}}
+    d=300: ff 16 ok 0 oth 0 | hits 0/16 txerr 0 busy 0 last FFFFFF
+[  20.54] op7 MISO/INT levels, no SPI, fill 00
+[  20.66] GW: {"can_txprobe": {"op": 7, "d": 20, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "000101", "tec": 0}}
+    d=20: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last 000101
+[  20.79] GW: {"can_txprobe": {"op": 7, "d": 80, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "000101", "tec": 0}}
+    d=80: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last 000101
+[  20.92] GW: {"can_txprobe": {"op": 7, "d": 140, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "000101", "tec": 0}}
+    d=140: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last 000101
+[  21.04] GW: {"can_txprobe": {"op": 7, "d": 220, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "000101", "tec": 0}}
+    d=220: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last 000101
+[  21.16] GW: {"can_txprobe": {"op": 7, "d": 300, "n": 16, "ff": 0, "ok": 16, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "000101", "tec": 0}}
+    d=300: ff 0 ok 16 oth 0 | hits 0/16 txerr 0 busy 0 last 000101
+[  21.29] GW: {"can_txprobe": {"op": 1, "d": 1000, "n": 16, "ff": 0, "ok": 128, "other": 0, "hits": 0, "tec_up": 0, "busy": 0, "txerr": 0, "mloa": 0, "late_ff": 0, "skip": 0, "last": "FFFF00", "tec": 0}}
+[  21.29] op1 burst: 8 reads 40 us apart from d=1000 (after the frame) d=1000: ff 0 ok 128 oth 0 | hits 0/16 txerr 0 busy 0 last FFFF00
+[  21.30] GW: {"msg": "CFG_UPDATED", "can_guard": true}
+[  21.32] GW: {"msg": "CFG_UPDATED", "can_cfg": {"stmin": 5, "gap": 5, "retries": 1, "busoff_hold": 5000, "quiet": 1000, "pad": 0}}
+[  21.32] GW: {"msg": "UNSUB_ALL"}
+[  21.43] GW: {"msg": "CAN_MODE", "m": "LISTEN"}
+[  21.64] GW: {"can_peek": {"canstat": "60", "canctrl": "67", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[  21.64] final gw peek {'canstat': '60', 'canctrl': '67', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[  24.13] final panda safety_mode 0
+backend restarted

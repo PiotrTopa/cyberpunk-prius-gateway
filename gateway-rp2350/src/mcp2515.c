@@ -168,6 +168,7 @@ static bool alive_once(void)
     if (mcp_read_reg(R_CNF1) != 0xC0) return false;
     if (mcp_read_reg(R_CNF2) != 0xD8) return false;
     if ((mcp_read_reg(R_CNF3) & 0x07) != 0x01) return false;
+    if (!(mcp_read_reg(R_CANCTRL) & 0x08)) return false;   /* one-shot mode lost: could retransmit without end */
     return true;
 }
 
@@ -219,7 +220,8 @@ bool mcp_enable_tx(void)
     mcp_write_reg(R_TEC, 0x00);
     mcp_write_reg(R_REC, 0x00);
     mcp_write_reg(R_CANINTF, 0x00);
-    if (!alive_once()) {                 /* mode valid + CNF1..3 as written */
+    mcp_bit_modify(R_CANCTRL, 0x08, 0x08);   /* one-shot mode, see mcp_init */
+    if (!alive_once()) {                 /* mode valid + CNF1..3 as written + OSM */
         mcp_spi_pause(2000);
         if (!alive_once()) { mcp_set_mode(MCP_MODE_LISTEN); return false; }
     }
@@ -367,14 +369,20 @@ bool mcp_init(void)
     s_mode_shadow = MCP_MODE_CONFIG;
 
     set_bit_timing();
-    /* One-shot mode: a frame that is not acknowledged, loses arbitration or
-     * hits an error is dropped, never retransmitted by the controller. Our
-     * frames are all polls the engine retries on its own schedule; without
-     * OSM an unanswered request becomes a continuous retransmission storm
-     * (3.6 k frames/s measured on the bench 2026-11-05). */
-    mcp_bit_modify(R_CANCTRL, 0x08, 0x00);   /* OSM off: arbitration losses are retried by the chip; the engine aborts after 30 ms */
+    /* One-shot mode. The controller makes ONE attempt per request to send and
+     * the engine re-requests a frame that lost arbitration (can_sol.c). Two
+     * reasons, both measured on the car 2026-11-17:
+     *  - while this module drives a dominant-heavy frame its SPI port is dead
+     *    (answers 0xFF, ignores commands, RESET included) from about 50 us
+     *    into the frame until about 350 us after it. With automatic
+     *    retransmission an unacknowledged frame (ignition off) repeats without
+     *    a gap, the port never comes back and the firmware cannot abort it.
+     *  - an SPI transaction in that window destroys the frame on the wire
+     *    (TXERR, TEC +8), so completion is signalled on the INT pin (TX0IE)
+     *    and the engine keeps off the SPI bus until then. */
+    mcp_bit_modify(R_CANCTRL, 0x08, 0x08);
     mcp_write_reg(R_CANINTF, 0x00);
-    mcp_write_reg(R_CANINTE, 0x03);          /* RX0IE | RX1IE drive the INT pin */
+    mcp_write_reg(R_CANINTE, 0x07);          /* RX0IE | RX1IE | TX0IE drive the INT pin */
 
     /* Default acceptance: OBD-II ECU responses 0x7E8..0x7EF only. */
     uint32_t obd[8];
@@ -551,12 +559,41 @@ bool mcp_tx(int txb, const can_frame_t *f)
         cs_low(); spi_write_read_blocking(SPI_PORT, rq, rb, (size_t)(2 + 5 + tx[5])); cs_high();
         if (memcmp(rb + 2, tx + 1, (size_t)(5 + tx[5])) != 0) { s_tx_blocked++; return false; }
     }
+    mcp_bit_modify(R_CANINTF, 0x1C, 0x00);    /* stale TXnIF would read as "sent" */
+    mcp_rts(txb);
+    return true;
+}
+
+/* Request to send what is already in the buffer (first attempt and the
+ * engine's retries after a lost arbitration). Nothing may follow on SPI until
+ * the frame has left: see can_sol.c, tx_wait(). */
+void mcp_rts(int txb)
+{
     uint8_t rts = (uint8_t)(I_RTS | (1 << txb));
     cs_low();
     spi_write_blocking(SPI_PORT, &rts, 1);
     cs_high();
-    busy_wait_us_32(50);           /* let the controller take the request before the next command */
+}
+
+/* READ STATUS, validated like mcp_poll_status but without the 2 ms pause:
+ * the caller schedules the next look itself. */
+bool mcp_status_raw(uint8_t *st)
+{
+    uint8_t tx[3] = { I_READ_STAT, 0, 0 }, rx[3];
+    cs_low();
+    spi_write_read_blocking(SPI_PORT, tx, rx, 3);
+    cs_high();
+    /* Not driven (0xFF) or TXB2 bits (never used): invalid. Two different
+     * valid bytes are a flag that changed between them (a frame arrived
+     * during the read): the later one counts. */
+    if ((rx[1] & 0xC0) || (rx[2] & 0xC0)) { s_bad_status++; return false; }
+    *st = rx[2];
     return true;
+}
+
+void mcp_clear_txif(int txb)
+{
+    mcp_bit_modify(R_CANINTF, (uint8_t)(0x04 << txb), 0x00);
 }
 
 void mcp_get_errors(uint8_t *tec, uint8_t *rec, uint8_t *eflg)
@@ -606,4 +643,73 @@ bool mcp_loopback_test(unsigned n, unsigned *ff_reads, unsigned *reads, unsigned
     mcp_write_reg(R_CANINTF, 0x00);
     back = mcp_set_mode(MCP_MODE_LISTEN) && back;
     return ok && back;
+}
+
+/* Bench: one SPI operation at a chosen time after the request to send.
+ * op 0 none, 1 READ TXB0CTRL, 2 three clocked bytes with CS HIGH (controller not
+ * selected), 3 CS low for 10 us without a clock, 4 READ STATUS, 5 READ CNF1,
+ * 6 READ CANSTAT, 7 MISO sampled as it idles (CS high). */
+static void probe_xfer(const uint8_t *tx, uint8_t *rx, int n, bool cs)
+{
+    if (cs) { gpio_put(PIN_CAN_CS, 0); busy_wait_us_32(1); }
+    spi_write_read_blocking(SPI_PORT, tx, rx, (size_t)n);
+    if (cs) { busy_wait_us_32(1); gpio_put(PIN_CAN_CS, 1); }
+    s_last_cs_high_us = time_us_32();
+}
+
+void mcp_tx_probe(unsigned n, int op, uint32_t delay_us, uint32_t settle_us, int reps, uint32_t rep_gap_us, uint32_t id, uint8_t fill, mcp_probe_t *r)
+{
+    memset(r, 0, sizeof(*r));
+    for (unsigned i = 0; i < n; i++) {
+        watchdog_update();
+        mcp_spi_pause(3000);
+        uint8_t tec0 = read_reg_raw(R_TEC);
+        if (tec0 > 96) {                  /* start again from zero: CONFIG entry clears the counters */
+            r->skipped++;
+            sleep_ms(5);
+            if (!mcp_enable_tx()) return;
+            mcp_spi_pause(3000);
+            tec0 = read_reg_raw(R_TEC);
+        }
+        uint8_t tx[14] = { I_LOAD_TXB0 };
+        can_frame_t f = { .id = id, .ext = false, .dlc = 8, .data = { fill, fill, fill, fill, fill, fill, fill, fill } };
+        id_to_regs(f.id, false, tx + 1); tx[5] = 8; memcpy(tx + 6, f.data, 8);
+        cs_low(); spi_write_blocking(SPI_PORT, tx, 14); cs_high();
+        uint8_t rts = (uint8_t)(I_RTS | 1);
+        cs_low(); spi_write_blocking(SPI_PORT, &rts, 1); cs_high();
+        uint32_t t0 = time_us_32();
+        r->n++;
+        for (int k = 0; k < reps; k++) {
+            while ((uint32_t)(time_us_32() - t0) < delay_us + (uint32_t)k * rep_gap_us) tight_loop_contents();
+            uint8_t rx[3] = { 0, 0, 0 };
+            bool ff = false, ok = false;
+            switch (op) {
+            case 1: { uint8_t q[3] = { I_READ, R_TXB0CTRL, 0 }; probe_xfer(q, rx, 3, true);
+                      ff = rx[2] == 0xFF; ok = (rx[2] & 0x87) == 0; break; }
+            case 2: { uint8_t q[3] = { I_READ, R_TXB0CTRL, 0 }; probe_xfer(q, rx, 3, false);
+                      ff = rx[2] == 0xFF; ok = ff; break; }
+            case 3: gpio_put(PIN_CAN_CS, 0); busy_wait_us_32(10); gpio_put(PIN_CAN_CS, 1); s_last_cs_high_us = time_us_32(); ok = true; break;
+            case 4: { uint8_t q[3] = { I_READ_STAT, 0, 0 }; probe_xfer(q, rx, 3, true);
+                      ff = rx[1] == 0xFF; ok = rx[1] == rx[2] && !(rx[1] & 0xC0); break; }
+            case 5: { uint8_t q[3] = { I_READ, R_CNF1, 0 }; probe_xfer(q, rx, 3, true);
+                      ff = rx[2] == 0xFF; ok = rx[2] == 0xC0; break; }
+            case 6: { uint8_t q[3] = { I_READ, R_CANSTAT, 0 }; probe_xfer(q, rx, 3, true);
+                      ff = rx[2] == 0xFF; ok = (rx[2] & 0xE0) == 0; break; }
+            case 7: rx[2] = (uint8_t)gpio_get(PIN_CAN_MISO); rx[1] = (uint8_t)gpio_get(PIN_CAN_INT); ok = rx[2] != 0; break;
+            default: ok = true; break;
+            }
+            if (ff) r->ff++; else if (ok) r->ok++; else r->other++;
+            memcpy(r->last, rx, 3);
+        }
+        while ((uint32_t)(time_us_32() - t0) < settle_us) tight_loop_contents();
+        mcp_spi_pause(100);
+        uint8_t ctrl = read_reg_raw(R_TXB0CTRL);
+        if (ctrl == 0xFF) { mcp_spi_pause(3000); ctrl = read_reg_raw(R_TXB0CTRL); r->late_ff++; }
+        if (ctrl & TXREQ) { r->still_busy++; mcp_bit_modify(R_TXB0CTRL, TXREQ, 0); mcp_spi_pause(3000); }
+        if (ctrl & 0x10) r->txerr++;
+        if (ctrl & 0x20) r->mloa++;
+        uint8_t tec1 = read_reg_raw(R_TEC);
+        if (tec1 > tec0) { r->hits++; r->tec_up += (unsigned)(tec1 - tec0); }
+        r->tec_end = tec1;
+    }
 }

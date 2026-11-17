@@ -57,6 +57,9 @@ bool     mcp_int_asserted(void);
 void     mcp_flush_rx(void);
 
 bool     mcp_tx(int txb, const can_frame_t *f);   /* false if that buffer is busy */
+void     mcp_rts(int txb);                 /* request to send the loaded buffer again */
+bool     mcp_status_raw(uint8_t *st);      /* validated READ STATUS, no pause; false = invalid answer */
+void     mcp_clear_txif(int txb);
 bool     mcp_tx_busy(int txb);
 uint8_t  mcp_tx_result(int txb);        /* 0 = sent; else TXERR/MLOA/ABTF bits */
 void     mcp_tx_abort(int txb);
@@ -69,3 +72,6 @@ void     mcp_tx_abort(int txb);
 void     mcp_set_filters(const uint32_t *ids, int n, bool accept_all);
 
 void     mcp_get_errors(uint8_t *tec, uint8_t *rec, uint8_t *eflg);
+
+typedef struct { unsigned n, ff, ok, other, hits, tec_up, still_busy, txerr, mloa, late_ff, skipped; uint8_t last[3]; uint8_t tec_end; } mcp_probe_t;
+void     mcp_tx_probe(unsigned n, int op, uint32_t delay_us, uint32_t settle_us, int reps, uint32_t rep_gap_us, uint32_t id, uint8_t fill, mcp_probe_t *r);

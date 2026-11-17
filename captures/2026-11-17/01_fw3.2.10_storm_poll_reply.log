@@ -1,0 +1,283 @@
+relay: b'{"accepted":true,"command":"set_relay","action":"SetRelayAction"}'
+[   0.03] panda (b'DEV-f120999e-DEBUG', '0902')
+[   5.26] silent check frames: 0 []
+[   5.28] GW: {"msg": "IDENT", "role": "gateway", "ver": "3.2.10", "board": "waveshare_rp2040_zero", "wdt": 0}
+[   5.28] whoami {'msg': 'IDENT', 'role': 'gateway', 'ver': '3.2.10', 'board': 'waveshare_rp2040_zero', 'wdt': 0}
+[   5.29] GW: {"can_peek": {"canstat": "60", "canctrl": "67", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[   5.29] peek {'canstat': '60', 'canctrl': '67', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[   5.90] GW: {"can_spitest": {"n": 2000, "bad_cnf": 0, "bad_mode": 0, "unstable": 0, "us": 599999}}
+[   5.90] spitest {'can_spitest': {'n': 2000, 'bad_cnf': 0, 'bad_mode': 0, 'unstable': 0, 'us': 599999}}
+[   5.91] GW: {"msg": "CFG_UPDATED", "can_cfg": {"stmin": 5, "gap": 5, "retries": 1, "busoff_hold": 0, "quiet": 0, "pad": 0}}
+[   5.92] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[   5.92] mode {'msg': 'CAN_MODE', 'm': 'NORMAL'}
+[   5.93] GW: {"can_peek": {"canstat": "00", "canctrl": "07", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[   5.93] peek {'canstat': '00', 'canctrl': '07', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[   6.91] GW: {"msg": "CAN_NOT_ALIVE", "canstat": "FF", "cnf": "C0D801", "canctrl": "07"}
+[   8.20] GW: {"msg": "CAN_REINIT", "why": "DEAD", "ok": false, "n": 1}
+[  13.21] GW: {"msg": "CAN_REINIT", "why": "ABSENT", "ok": false, "n": 2}
+[  16.96] GW: {"can_peek": {"canstat": "FF", "canctrl": "FF", "cnf": "FFD801", "tec": 0, "eflg": "20", "txb0": "00", "int": 0}}
+[  16.96] peek during storm {'canstat': 'FF', 'canctrl': 'FF', 'cnf': 'FFD801', 'tec': 0, 'eflg': '20', 'txb0': '00', 'int': 0}
+[  16.96] storm: n=36375 bus=0 period=274.912 us, stuffed=110 cycle bits=137 -> bit time 2.0067 us (nominal 2.0000) => clock ratio 0.9967
+[  17.91] GW: {"msg": "CAN_REINIT", "why": "ABSENT", "ok": true, "n": 3}
+[  19.97] GW: {"can_peek": {"canstat": "60", "canctrl": "67", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[  19.97] peek after ACK {'canstat': '60', 'canctrl': '67', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[  19.98] panda dbg: " detected\r\nUSB reset\r\nenumeration done\r\nUSB reset\r\nenumeration done\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\ndevice hasn't sent a heartbeat for 0x00000005 seconds. Safety is set to SILENT mode.\r\nenable power savings\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\ndisable power savings\r\nswitching harness to passthrough (relay off)\r\nCAN2 set_speed timed out (2)!\r\nCAN2 initialization"
+[  23.30] C(ack only) start mode=LISTEN tec=0 rec=0 eflg=00 req=0 resp=0 to=0 txerr=0 isotp_err=0 other=0 resync=10 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=0 tec_up=0 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=3 mode_fix=0
+[  23.78] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 1, "hold_ms": 0}
+[  24.57] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 2, "hold_ms": 0}
+[  25.33] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 3, "hold_ms": 0}
+[  26.10] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 4, "hold_ms": 0}
+[  26.62] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 5, "hold_ms": 0}
+[  27.39] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 6, "hold_ms": 0}
+[  28.19] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 7, "hold_ms": 0}
+[  28.26] C(ack only) mode=NORMAL tec=7 rec=0 eflg=00 req=326 resp=0 to=326 txerr=0 isotp_err=0 other=0 resync=306 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=7 tec_up=1716 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  28.88] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 8, "hold_ms": 0}
+[  29.41] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 9, "hold_ms": 0}
+[  30.22] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 10, "hold_ms": 0}
+[  31.02] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 11, "hold_ms": 0}
+[  31.46] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 12, "hold_ms": 0}
+[  32.28] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 13, "hold_ms": 0}
+[  32.86] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 14, "hold_ms": 0}
+[  33.28] C(ack only) mode=NORMAL tec=201 rec=0 eflg=15 req=334 resp=0 to=333 txerr=0 isotp_err=0 other=0 resync=310 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=7 tec_up=2084 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  33.45] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 15, "hold_ms": 0}
+[  34.12] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 16, "hold_ms": 0}
+[  34.93] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 17, "hold_ms": 0}
+[  35.65] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 18, "hold_ms": 0}
+[  36.22] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 19, "hold_ms": 0}
+[  37.03] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 20, "hold_ms": 0}
+[  37.54] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 21, "hold_ms": 0}
+[  38.26] C(ack only) mode=NORMAL tec=228 rec=0 eflg=15 req=333 resp=0 to=333 txerr=0 isotp_err=0 other=0 resync=296 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=7 tec_up=1844 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  38.33] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 22, "hold_ms": 0}
+[  39.16] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 23, "hold_ms": 0}
+[  39.67] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 24, "hold_ms": 0}
+[  40.13] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 25, "hold_ms": 0}
+[  40.81] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 26, "hold_ms": 0}
+[  41.48] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 27, "hold_ms": 0}
+[  42.02] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 28, "hold_ms": 0}
+[  42.71] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 29, "hold_ms": 0}
+[  43.24] C(ack only) mode=NORMAL tec=239 rec=0 eflg=15 req=333 resp=0 to=334 txerr=0 isotp_err=0 other=0 resync=322 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=8 tec_up=2051 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  43.24] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 30, "hold_ms": 0}
+[  43.71] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 31, "hold_ms": 0}
+[  44.29] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 32, "hold_ms": 0}
+[  45.13] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 33, "hold_ms": 0}
+[  45.70] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 34, "hold_ms": 0}
+[  46.38] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 35, "hold_ms": 0}
+[  47.11] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 36, "hold_ms": 0}
+[  47.63] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 37, "hold_ms": 0}
+[  48.26] C(ack only) mode=NORMAL tec=218 rec=0 eflg=15 req=334 resp=0 to=333 txerr=0 isotp_err=0 other=0 resync=315 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=8 tec_up=1989 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  48.26] GW: {"msg": "UNSUB_ALL"}
+[  48.56] C(ack only) panda saw: {'7DF/0': 1665} gw lines: {}
+[  53.29] C(ack only) total mode=NORMAL tec=245 rec=0 eflg=15 req=1665 resp=0 to=1665 txerr=0 isotp_err=0 other=0 resync=1554 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=37 tec_up=9712 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  53.30] panda dbg: '000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x0004000'
+[  58.28] D1(replies) start mode=NORMAL tec=245 rec=0 eflg=15 req=1665 resp=0 to=1665 txerr=0 isotp_err=0 other=0 resync=1564 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=37 tec_up=9712 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=3 mode_fix=0
+[  58.32] GW: {"msg": "CAN_BUSOFF", "tec_before": 245, "n": 38, "hold_ms": 0}
+[  58.46] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 39, "hold_ms": 0}
+[  58.70] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 40, "hold_ms": 0}
+[  58.90] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 41, "hold_ms": 0}
+[  59.08] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 42, "hold_ms": 0}
+[  59.27] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 43, "hold_ms": 0}
+[  59.42] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 44, "hold_ms": 0}
+[  59.59] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 45, "hold_ms": 0}
+[  59.79] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 46, "hold_ms": 0}
+[  59.96] GW: {"msg": "CAN_BUSOFF", "tec_before": 242, "n": 47, "hold_ms": 0}
+[  60.12] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 48, "hold_ms": 0}
+[  60.29] GW: {"msg": "CAN_BUSOFF", "tec_before": 242, "n": 49, "hold_ms": 0}
+[  60.49] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 50, "hold_ms": 0}
+[  60.68] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 51, "hold_ms": 0}
+[  60.86] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 52, "hold_ms": 0}
+[  61.06] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 53, "hold_ms": 0}
+[  61.23] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 54, "hold_ms": 0}
+[  61.46] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 55, "hold_ms": 0}
+[  61.65] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 56, "hold_ms": 0}
+[  61.83] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 57, "hold_ms": 0}
+[  62.02] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 58, "hold_ms": 0}
+[  62.22] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 59, "hold_ms": 0}
+[  62.37] GW: {"msg": "CAN_BUSOFF", "tec_before": 244, "n": 60, "hold_ms": 0}
+[  62.61] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 61, "hold_ms": 0}
+[  62.75] GW: {"msg": "CAN_BUSOFF", "tec_before": 241, "n": 62, "hold_ms": 0}
+[  62.95] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 63, "hold_ms": 0}
+[  63.10] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 64, "hold_ms": 0}
+[  63.27] D1(replies) mode=NORMAL tec=192 rec=0 eflg=15 req=392 resp=388 to=3 txerr=0 isotp_err=0 other=3 resync=418 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=27 tec_up=5989 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  63.30] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 65, "hold_ms": 0}
+[  63.44] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 66, "hold_ms": 0}
+[  63.61] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 67, "hold_ms": 0}
+[  63.77] GW: {"msg": "CAN_BUSOFF", "tec_before": 244, "n": 68, "hold_ms": 0}
+[  63.94] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 69, "hold_ms": 0}
+[  64.14] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 70, "hold_ms": 0}
+[  64.31] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 71, "hold_ms": 0}
+[  64.50] GW: {"msg": "CAN_BUSOFF", "tec_before": 242, "n": 72, "hold_ms": 0}
+[  64.66] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 73, "hold_ms": 0}
+[  64.84] GW: {"msg": "CAN_BUSOFF", "tec_before": 242, "n": 74, "hold_ms": 0}
+[  65.04] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 75, "hold_ms": 0}
+[  65.19] GW: {"msg": "CAN_BUSOFF", "tec_before": 244, "n": 76, "hold_ms": 0}
+[  65.37] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 77, "hold_ms": 0}
+[  65.54] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 78, "hold_ms": 0}
+[  65.78] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 79, "hold_ms": 0}
+[  65.94] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 80, "hold_ms": 0}
+[  66.11] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 81, "hold_ms": 0}
+[  66.30] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 82, "hold_ms": 0}
+[  66.49] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 83, "hold_ms": 0}
+[  66.64] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 84, "hold_ms": 0}
+[  66.81] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 85, "hold_ms": 0}
+[  67.01] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 86, "hold_ms": 0}
+[  67.21] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 87, "hold_ms": 0}
+[  67.37] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 88, "hold_ms": 0}
+[  67.56] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 89, "hold_ms": 0}
+[  67.75] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 90, "hold_ms": 0}
+[  67.94] GW: {"msg": "CAN_BUSOFF", "tec_before": 241, "n": 91, "hold_ms": 0}
+[  68.10] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 92, "hold_ms": 0}
+[  68.25] D1(replies) mode=NORMAL tec=207 rec=0 eflg=15 req=400 resp=400 to=0 txerr=0 isotp_err=0 other=0 resync=428 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=28 tec_up=6148 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  68.27] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 93, "hold_ms": 0}
+[  68.45] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 94, "hold_ms": 0}
+[  68.64] GW: {"msg": "CAN_BUSOFF", "tec_before": 241, "n": 95, "hold_ms": 0}
+[  68.87] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 96, "hold_ms": 0}
+[  69.05] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 97, "hold_ms": 0}
+[  69.25] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 98, "hold_ms": 0}
+[  69.41] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 99, "hold_ms": 0}
+[  69.58] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 100, "hold_ms": 0}
+[  69.76] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 101, "hold_ms": 0}
+[  69.97] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 102, "hold_ms": 0}
+[  70.15] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 103, "hold_ms": 0}
+[  70.33] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 104, "hold_ms": 0}
+[  70.52] GW: {"msg": "CAN_BUSOFF", "tec_before": 241, "n": 105, "hold_ms": 0}
+[  70.70] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 106, "hold_ms": 0}
+[  70.90] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 107, "hold_ms": 0}
+[  71.06] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 108, "hold_ms": 0}
+[  71.23] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 109, "hold_ms": 0}
+[  71.40] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 110, "hold_ms": 0}
+[  71.55] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 111, "hold_ms": 0}
+[  71.75] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 112, "hold_ms": 0}
+[  71.91] GW: {"msg": "CAN_REINIT", "why": "BUSOFF", "ok": true, "n": 4}
+[  73.24] D1(replies) mode=LISTEN tec=0 rec=0 eflg=00 req=297 resp=297 to=0 txerr=0 isotp_err=0 other=0 resync=317 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=20 tec_up=4555 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=1 mode_fix=0
+[  78.26] D1(replies) mode=LISTEN tec=0 rec=0 eflg=00 req=0 resp=0 to=0 txerr=0 isotp_err=0 other=0 resync=0 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=0 tec_up=0 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  78.28] GW: {"msg": "UNSUB_ALL"}
+[  78.58] D1(replies) panda saw: {'7DF/0': 1088, '7E8/128': 1088} gw lines: {'sub': 1085}
+[  83.25] D1(replies) total mode=LISTEN tec=0 rec=0 eflg=00 req=1089 resp=1085 to=3 txerr=0 isotp_err=0 other=3 resync=1163 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=75 tec_up=16692 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=1 mode_fix=0
+[  83.27] panda dbg: 'occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault oc'
+[  88.24] D2(replies+bg 1500fps) start mode=LISTEN tec=0 rec=0 eflg=00 req=2754 resp=1085 to=1668 txerr=0 isotp_err=0 other=3 resync=2727 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=112 tec_up=26404 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=4 mode_fix=0
+[  88.40] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 113, "hold_ms": 0}
+[  88.56] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 114, "hold_ms": 0}
+[  88.74] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 115, "hold_ms": 0}
+[  88.87] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 116, "hold_ms": 0}
+[  89.01] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 117, "hold_ms": 0}
+[  89.15] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 118, "hold_ms": 0}
+[  89.35] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 119, "hold_ms": 0}
+[  89.52] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 120, "hold_ms": 0}
+[  89.70] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 121, "hold_ms": 0}
+[  89.85] GW: {"msg": "CAN_BUSOFF", "tec_before": 244, "n": 122, "hold_ms": 0}
+[  90.05] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 123, "hold_ms": 0}
+[  90.27] GW: {"msg": "CAN_BUSOFF", "tec_before": 242, "n": 124, "hold_ms": 0}
+[  90.40] GW: {"msg": "CAN_BUSOFF", "tec_before": 244, "n": 125, "hold_ms": 0}
+[  90.55] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 126, "hold_ms": 0}
+[  90.72] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 127, "hold_ms": 0}
+[  90.93] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 128, "hold_ms": 0}
+[  91.09] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 129, "hold_ms": 0}
+[  91.32] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 130, "hold_ms": 0}
+[  91.46] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 131, "hold_ms": 0}
+[  91.65] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 132, "hold_ms": 0}
+[  91.82] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 133, "hold_ms": 0}
+[  91.99] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 134, "hold_ms": 0}
+[  92.16] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 135, "hold_ms": 0}
+[  92.40] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 136, "hold_ms": 0}
+[  92.58] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 137, "hold_ms": 0}
+[  92.68] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 138, "hold_ms": 0}
+[  92.86] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 139, "hold_ms": 0}
+[  93.03] GW: {"msg": "CAN_BUSOFF", "tec_before": 242, "n": 140, "hold_ms": 0}
+[  93.27] D2(replies+bg 1500fps) mode=NORMAL tec=227 rec=0 eflg=55 req=384 resp=361 to=23 txerr=0 isotp_err=0 other=23 resync=396 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=28 tec_up=5091 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  93.29] GW: {"msg": "CAN_BUSOFF", "tec_before": 240, "n": 141, "hold_ms": 0}
+[  93.42] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 142, "hold_ms": 0}
+[  93.60] GW: {"msg": "CAN_BUSOFF", "tec_before": 242, "n": 143, "hold_ms": 0}
+[  93.71] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 144, "hold_ms": 0}
+[  93.91] GW: {"msg": "CAN_BUSOFF", "tec_before": 241, "n": 145, "hold_ms": 0}
+[  94.11] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 146, "hold_ms": 0}
+[  94.28] GW: {"msg": "CAN_BUSOFF", "tec_before": 244, "n": 147, "hold_ms": 0}
+[  94.41] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 148, "hold_ms": 0}
+[  94.55] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 149, "hold_ms": 0}
+[  94.68] GW: {"msg": "CAN_BUSOFF", "tec_before": 245, "n": 150, "hold_ms": 0}
+[  94.86] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 151, "hold_ms": 0}
+[  95.08] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 152, "hold_ms": 0}
+[  95.30] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 153, "hold_ms": 0}
+[  95.42] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 154, "hold_ms": 0}
+[  95.64] GW: {"msg": "CAN_BUSOFF", "tec_before": 245, "n": 155, "hold_ms": 0}
+[  95.81] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 156, "hold_ms": 0}
+[  96.00] GW: {"msg": "CAN_BUSOFF", "tec_before": 241, "n": 157, "hold_ms": 0}
+[  96.13] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 158, "hold_ms": 0}
+[  96.28] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 159, "hold_ms": 0}
+[  96.44] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 160, "hold_ms": 0}
+[  96.63] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 161, "hold_ms": 0}
+[  96.82] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 162, "hold_ms": 0}
+[  96.99] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 163, "hold_ms": 0}
+[  97.16] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 164, "hold_ms": 0}
+[  97.36] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 165, "hold_ms": 0}
+[  97.54] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 166, "hold_ms": 0}
+[  97.68] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 167, "hold_ms": 0}
+[  97.83] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 168, "hold_ms": 0}
+[  98.05] GW: {"msg": "CAN_BUSOFF", "tec_before": 241, "n": 169, "hold_ms": 0}
+[  98.27] D2(replies+bg 1500fps) mode=NORMAL tec=204 rec=0 eflg=55 req=395 resp=386 to=9 txerr=0 isotp_err=0 other=9 resync=414 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=29 tec_up=5831 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[  98.30] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 170, "hold_ms": 0}
+[  98.44] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 171, "hold_ms": 0}
+[  98.59] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 172, "hold_ms": 0}
+[  98.77] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 173, "hold_ms": 0}
+[  98.94] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 174, "hold_ms": 0}
+[  99.07] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 175, "hold_ms": 0}
+[  99.22] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 176, "hold_ms": 0}
+[  99.41] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 177, "hold_ms": 0}
+[  99.59] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 178, "hold_ms": 0}
+[  99.77] GW: {"msg": "CAN_BUSOFF", "tec_before": 245, "n": 179, "hold_ms": 0}
+[  99.94] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 180, "hold_ms": 0}
+[ 100.07] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 181, "hold_ms": 0}
+[ 100.25] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 182, "hold_ms": 0}
+[ 100.44] GW: {"msg": "CAN_BUSOFF", "tec_before": 233, "n": 183, "hold_ms": 0}
+[ 100.59] GW: {"msg": "CAN_BUSOFF", "tec_before": 244, "n": 184, "hold_ms": 0}
+[ 100.75] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 185, "hold_ms": 0}
+[ 100.90] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 186, "hold_ms": 0}
+[ 101.08] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 187, "hold_ms": 0}
+[ 101.25] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 188, "hold_ms": 0}
+[ 101.43] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 189, "hold_ms": 0}
+[ 101.61] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 190, "hold_ms": 0}
+[ 101.80] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 191, "hold_ms": 0}
+[ 101.98] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 192, "hold_ms": 0}
+[ 102.15] GW: {"msg": "CAN_BUSOFF", "tec_before": 242, "n": 193, "hold_ms": 0}
+[ 102.32] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 194, "hold_ms": 0}
+[ 102.46] GW: {"msg": "CAN_BUSOFF", "tec_before": 254, "n": 195, "hold_ms": 0}
+[ 102.60] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 196, "hold_ms": 0}
+[ 102.80] GW: {"msg": "CAN_BUSOFF", "tec_before": 248, "n": 197, "hold_ms": 0}
+[ 102.98] GW: {"msg": "CAN_BUSOFF", "tec_before": 242, "n": 198, "hold_ms": 0}
+[ 103.26] D2(replies+bg 1500fps) mode=NORMAL tec=230 rec=0 eflg=55 req=392 resp=378 to=13 txerr=0 isotp_err=0 other=13 resync=415 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=29 tec_up=5167 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[ 103.26] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 199, "hold_ms": 0}
+[ 103.42] GW: {"msg": "CAN_BUSOFF", "tec_before": 242, "n": 200, "hold_ms": 0}
+[ 103.60] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 201, "hold_ms": 0}
+[ 103.79] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 202, "hold_ms": 0}
+[ 103.94] GW: {"msg": "CAN_BUSOFF", "tec_before": 245, "n": 203, "hold_ms": 0}
+[ 104.13] GW: {"msg": "CAN_BUSOFF", "tec_before": 241, "n": 204, "hold_ms": 0}
+[ 104.27] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 205, "hold_ms": 0}
+[ 104.43] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 206, "hold_ms": 0}
+[ 104.59] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 207, "hold_ms": 0}
+[ 104.72] GW: {"msg": "CAN_BUSOFF", "tec_before": 246, "n": 208, "hold_ms": 0}
+[ 104.88] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 209, "hold_ms": 0}
+[ 105.01] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 210, "hold_ms": 0}
+[ 105.22] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 211, "hold_ms": 0}
+[ 105.38] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 212, "hold_ms": 0}
+[ 105.53] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 213, "hold_ms": 0}
+[ 105.72] GW: {"msg": "CAN_BUSOFF", "tec_before": 233, "n": 214, "hold_ms": 0}
+[ 105.85] GW: {"msg": "CAN_BUSOFF", "tec_before": 238, "n": 215, "hold_ms": 0}
+[ 106.01] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 216, "hold_ms": 0}
+[ 106.17] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 217, "hold_ms": 0}
+[ 106.29] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 218, "hold_ms": 0}
+[ 106.49] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 219, "hold_ms": 0}
+[ 106.69] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 220, "hold_ms": 0}
+[ 106.91] GW: {"msg": "CAN_REINIT", "why": "BUSOFF", "ok": true, "n": 5}
+[ 108.25] D2(replies+bg 1500fps) mode=LISTEN tec=0 rec=0 eflg=00 req=290 resp=273 to=17 txerr=0 isotp_err=0 other=17 resync=304 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=22 tec_up=3600 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=1 mode_fix=0
+[ 113.22] D2(replies+bg 1500fps) mode=LISTEN tec=0 rec=0 eflg=00 req=0 resp=0 to=0 txerr=0 isotp_err=0 other=0 resync=0 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=0 tec_up=0 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[ 118.24] D2(replies+bg 1500fps) mode=LISTEN tec=0 rec=0 eflg=00 req=0 resp=0 to=0 txerr=0 isotp_err=0 other=0 resync=0 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=0 tec_up=0 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[ 118.26] GW: {"msg": "UNSUB_ALL"}
+[ 118.56] D2(replies+bg 1500fps) panda saw: {'23/128': 4340, '3B/128': 4340, 'B1/128': 4340, 'B3/128': 4340, '348/128': 4340, '3C8/128': 4340, '7DF/0': 1460, '7E8/128': 1460} gw lines: {'sub': 1398}
+[ 123.23] D2(replies+bg 1500fps) total mode=LISTEN tec=0 rec=0 eflg=00 req=1461 resp=1398 to=62 txerr=0 isotp_err=0 other=62 resync=1529 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=108 tec_up=19689 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=1 mode_fix=0
+[ 123.25] panda dbg: '000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x0004000'
+[ 123.25] bg sent 29220
+[ 123.75] GW: {"msg": "UNSUB_ALL"}
+[ 123.85] GW: {"msg": "CAN_MODE", "m": "LISTEN"}
+[ 124.07] GW: {"can_peek": {"canstat": "60", "canctrl": "67", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[ 124.07] final gw peek {'canstat': '60', 'canctrl': '67', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[ 127.30] final panda safety_mode 0
+backend restarted

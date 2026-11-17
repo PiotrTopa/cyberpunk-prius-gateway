@@ -8,7 +8,8 @@
 #include <stdarg.h>
 
 can_sol_stats_t g_can = { .isotp_stmin_ms = 5, .isotp_retries = 1, .inter_request_gap_ms = 5,
-                          .busoff_hold_ms = 5000, .quiet_probe_ms = 1000 };
+                          .busoff_hold_ms = 5000, .quiet_probe_ms = 1000,
+                          .tx_settle_us = 700, .tx_poll_us = 1500 };
 can_sub_t       g_can_subs[CAN_MAX_SUBS];
 
 #define TXB_ENGINE 0
@@ -64,6 +65,7 @@ static bool     s_hold;
 static uint8_t  s_tx_to_streak;         /* consecutive requests that never left the buffer */
 
 static void tec_forget(void) { s_tec_valid = false; }
+static bool     s_diag_due;             /* can_diag asked for while a frame was in flight */
 
 static void hold_tx(uint32_t ms)
 {
@@ -86,6 +88,97 @@ static void tec_watch(void)
     }
     s_tec_prev = tec;
     s_tec_valid = true;
+}
+
+/* ---- waiting for our own frame without touching SPI ----------------------- */
+/* Measured on the car module 2026-11-17 (panda acknowledging, ignition off):
+ * from about 50 us into a dominant-heavy frame of our own until about 350 us
+ * after it the controller answers 0xFF on SPI, and ONE SPI transaction in
+ * that window destroys the frame (TXERR, TEC +8; 16 of 16 frames). Without
+ * SPI traffic 2000 of 2000 frames went out clean. 3.0.0 .. 3.2.10 polled
+ * TXBnCTRL right after the request to send: 19-35 % of the transmissions on
+ * the road and 75 % on the bench were hit, hence the bus-offs.
+ *
+ * So: after RTS the engine only watches the INT pin (TX0IE). INT low for
+ * tx_settle_us -> READ STATUS: TX0IF = sent. No INT within tx_poll_us ->
+ * READ STATUS: TXREQ clear without TX0IF = the one-shot attempt was lost
+ * (arbitration, error, no acknowledge) -> request to send again, until the
+ * 30 ms budget is used up. */
+static struct {
+    uint32_t rts_us;         /* last request to send / last look */
+    uint32_t int_us;         /* INT first seen low */
+    bool     int_seen;
+    uint32_t deadline_ms;
+} s_tx;
+static uint32_t s_raw_quiet_until_us;    /* SPI kept quiet after a raw "tx" */
+static bool     s_raw_quiet;
+static bool     s_filters_dirty;
+
+typedef enum { TXW_PENDING = 0, TXW_DONE, TXW_TIMEOUT } txw_t;
+
+static void tx_wait_begin(uint32_t budget_ms)
+{
+    s_tx.rts_us = time_us_32();
+    s_tx.int_seen = false;
+    s_tx.deadline_ms = now_ms() + budget_ms;
+}
+
+static txw_t tx_wait(void)
+{
+    uint32_t nowu = time_us_32();
+    bool look = false;
+    if (mcp_int_asserted()) {
+        if (!s_tx.int_seen) { s_tx.int_seen = true; s_tx.int_us = nowu; }
+        if ((uint32_t)(nowu - s_tx.int_us) >= g_can.tx_settle_us) look = true;
+    } else {
+        s_tx.int_seen = false;
+    }
+    if (!look && (uint32_t)(nowu - s_tx.rts_us) >= g_can.tx_poll_us) look = true;
+    if (!look) return TXW_PENDING;
+
+    bool late = (int32_t)(now_ms() - s_tx.deadline_ms) >= 0;
+    uint8_t st;
+    if (!mcp_status_raw(&st)) {
+        /* 0xFF: our frame is on the wire right now (and this look has
+         * probably destroyed it). Look again one period later. */
+        g_can.tx_poll_bad++;
+        s_tx.rts_us = s_tx.int_us = time_us_32();
+        if (late) { mcp_spi_pause(2000); mcp_tx_abort(TXB_ENGINE); return TXW_TIMEOUT; }
+        return TXW_PENDING;
+    }
+    if (st & 0x08) {                         /* TX0IF: sent and acknowledged */
+        mcp_clear_txif(TXB_ENGINE);
+        return TXW_DONE;
+    }
+    if (st & 0x03) {                         /* a received frame holds INT low: take it out of the way */
+        can_frame_t f[2];
+        int n = mcp_read_pending(f);
+        g_can.rx_other += (uint32_t)n;
+    }
+    if (!(st & 0x04)) {                      /* TXREQ clear, not sent: the attempt was lost */
+        uint8_t res = mcp_tx_result(TXB_ENGINE);
+        if (res & 0x20) g_can.tx_mloa++;
+        if (res & 0x10) g_can.tx_berr++;
+        if (late) return TXW_TIMEOUT;
+        g_can.tx_retries++;
+        mcp_rts(TXB_ENGINE);
+    } else if (late) {                       /* never found the bus idle */
+        mcp_tx_abort(TXB_ENGINE);
+        return TXW_TIMEOUT;
+    }
+    s_tx.rts_us = s_tx.int_us = time_us_32();
+    s_tx.int_seen = false;
+    return TXW_PENDING;
+}
+
+/* true while a frame of ours may be on the wire: no SPI traffic then */
+bool can_sol_tx_in_flight(void)
+{
+    if (s_raw_quiet) {
+        if ((int32_t)(time_us_32() - s_raw_quiet_until_us) < 0) return true;
+        s_raw_quiet = false;
+    }
+    return s_eng.state == ENG_SENDING || s_eng.state == ENG_FC_SENDING;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -242,6 +335,7 @@ static bool job_send_request(void)
     mcp_flush_rx();
     ilog("TX REQ 0x%lX len=%u attempt=%u", (unsigned long)f.id, s_eng.q.req_len, s_eng.attempt + 1);
     if (!mcp_tx(TXB_ENGINE, &f)) { g_can.tx_errors++; return false; }
+    tx_wait_begin(g_can.bus_quiet ? 2u : 30u);
     s_eng.state = ENG_SENDING;
     s_eng.start_ms = now_ms();
     s_eng.deadline_ms = s_eng.start_ms + s_eng.q.timeout_ms;
@@ -354,6 +448,7 @@ static void handle_frame(const can_frame_t *f)
             /* Do not touch the receive buffers until the flow control frame
              * has left: the module answers 0xFF on SPI while it transmits,
              * and the ECU sends its first consecutive frame only afterwards. */
+            tx_wait_begin(30u);
             s_eng.state = ENG_FC_SENDING;
             s_eng.fc_start_ms = now_ms();
         } else {
@@ -465,6 +560,7 @@ static void mode_guard(uint32_t now)
 {
     if (!g_can_guard_on) return;
     if ((uint32_t)(now - s_guard_ms) < 1000) return;
+    if (can_sol_tx_in_flight()) return;          /* no SPI while our frame is on the wire */
     s_guard_ms = now;
     if (!mcp_alive()) {
         if (s_guard_dead == 0)
@@ -517,42 +613,48 @@ void can_sol_task(void)
     if (g_can.sniff) { sniff_task(); return; }
     uint32_t now = now_ms();
 
+    if (s_raw_quiet && can_sol_tx_in_flight()) return;       /* a raw "tx" frame is leaving */
+
     switch (s_eng.state) {
     case ENG_IDLE:
+        if (s_filters_dirty) { s_filters_dirty = false; refresh_filters(false, NULL); }
         pick_job();
         break;
 
     case ENG_GAP:
-        if ((int32_t)(now - s_eng.gap_until_ms) >= 0) { s_eng.state = ENG_IDLE; pick_job(); }
+        if ((int32_t)(now - s_eng.gap_until_ms) >= 0) {
+            s_eng.state = ENG_IDLE;
+            if (s_filters_dirty) { s_filters_dirty = false; refresh_filters(false, NULL); }
+            pick_job();
+        }
         break;
 
-    case ENG_SENDING:
-        if (!mcp_tx_busy(TXB_ENGINE)) {
+    case ENG_SENDING: {
+        txw_t w = tx_wait();
+        if (w == TXW_DONE) {
             s_eng.state = ENG_WAIT_RESP;
-        } else if ((int32_t)(now - (s_eng.start_ms + (g_can.bus_quiet ? 5u : 30u))) >= 0) {
-            /* not on the bus within 30 ms (5 ms for a probe on a quiet bus,
-             * which keeps the unacknowledged retransmissions short): count
-             * why, abort, let the engine retry later */
-            uint8_t res = mcp_tx_result(TXB_ENGINE);
-            if (res & 0x20) g_can.tx_mloa++;
-            if (res & 0x10) g_can.tx_berr++;
+            /* the response timeout counts from the moment the request left */
+            s_eng.deadline_ms = now_ms() + s_eng.q.timeout_ms;
+        } else if (w == TXW_TIMEOUT) {
+            /* not on the bus within 30 ms (2 ms for a probe on a quiet bus) */
             g_can.tx_abort_to++;
-            mcp_tx_abort(TXB_ENGINE);
             g_can.tx_errors++;
             job_finish(false, "TX_TIMEOUT");
         }
         break;
+    }
 
-    case ENG_FC_SENDING:
-        if (!mcp_tx_busy(TXB_ENGINE)) {
+    case ENG_FC_SENDING: {
+        txw_t w = tx_wait();
+        if (w == TXW_DONE) {
             s_eng.state = ENG_WAIT_CF;
-        } else if ((int32_t)(now - (s_eng.fc_start_ms + 30)) >= 0) {
-            mcp_tx_abort(TXB_ENGINE);
+        } else if (w == TXW_TIMEOUT) {
             g_can.tx_errors++;
             g_can.fc_timeouts++;
             retry_or_fail("FC_TX_TIMEOUT");
         }
         break;
+    }
 
     case ENG_WAIT_RESP:
     case ENG_WAIT_CF:
@@ -582,6 +684,8 @@ void can_sol_task(void)
         break;
     }
 
+    if (s_diag_due && !can_sol_tx_in_flight()) can_sol_emit_diag();
+
     /* Keep the receive buffers from sitting full while idle (stray traffic
      * that slipped through the filters would otherwise pin INT low). */
     if ((s_eng.state == ENG_IDLE || s_eng.state == ENG_GAP) && mcp_int_asserted()) {
@@ -600,7 +704,12 @@ void can_sol_action_tx(const can_frame_t *f)
 {
     if (g_can.sniff) { out_sys_err("CAN_SNIFF_ACTIVE"); return; }
     if (!ensure_tx_enabled()) return;
+    if (can_sol_tx_in_flight()) { out_sys_err("CAN_TX_FULL"); return; }   /* SPI stays quiet while a frame leaves */
     if (!mcp_tx(TXB_RAW, f)) { out_sys_err("CAN_TX_FULL"); return; }
+    /* One attempt (one-shot mode), not supervised: bench use. Keep off SPI
+     * until the frame and the module's recovery time have passed. */
+    s_raw_quiet_until_us = time_us_32() + 1500;
+    s_raw_quiet = true;
     g_can.raw_tx++;
     led_event(LED_EV_CAN);
 }
@@ -626,7 +735,7 @@ void can_sol_action_sub(int slot, const can_query_t *q, uint32_t interval_ms)
     s->last_poll_ms = 0;
     s->ok = s->timeouts = 0;
     s->used = true;
-    refresh_filters(false, NULL);
+    s_filters_dirty = true;                 /* applied by the engine between two jobs: CONFIG entry would abort a frame in flight */
     out_json("{\"id\":0,\"d\":{\"msg\":\"SUB_OK\",\"slot\":%d}}", slot);
 }
 
@@ -634,13 +743,13 @@ void can_sol_action_unsub(int slot)
 {
     if (slot < 0) {
         for (int i = 0; i < CAN_MAX_SUBS; i++) g_can_subs[i].used = false;
-        refresh_filters(false, NULL);
+        s_filters_dirty = true;
         out_json("{\"id\":0,\"d\":{\"msg\":\"UNSUB_ALL\"}}");
         return;
     }
     if (slot >= CAN_MAX_SUBS || !g_can_subs[slot].used) { out_sys_err("SLOT_NOT_FOUND"); return; }
     g_can_subs[slot].used = false;
-    refresh_filters(false, NULL);
+    s_filters_dirty = true;
     out_json("{\"id\":0,\"d\":{\"msg\":\"UNSUB_OK\",\"slot\":%d}}", slot);
 }
 
@@ -675,9 +784,13 @@ void can_sol_action_mode(bool normal)
         else out_sys_err("MODE_SWITCH_FAIL");
     } else {
         /* abandon any job, drop subscriptions (v2.x behaviour) */
+        bool flying = can_sol_tx_in_flight();
         s_eng.state = ENG_IDLE;
         s_reqq_head = s_reqq_tail = 0;
         for (int i = 0; i < CAN_MAX_SUBS; i++) g_can_subs[i].used = false;
+        if (flying) {                    /* let the one attempt pass, then withdraw what is left */
+            mcp_spi_pause(1500); mcp_tx_abort(TXB_ENGINE); mcp_tx_abort(TXB_RAW); s_raw_quiet = false;
+        }
         if (mcp_set_mode(MCP_MODE_LISTEN)) { g_can.tx_enabled = false; out_json("{\"id\":0,\"d\":{\"msg\":\"CAN_MODE\",\"m\":\"LISTEN\"}}"); }
         else out_sys_err("MODE_SWITCH_FAIL");
         refresh_filters(false, NULL);
@@ -689,9 +802,13 @@ void can_sol_action_sniff(bool on, bool chg, const uint32_t *ids, int n)
     if (!g_can.ready) { out_sys_err("CAN_OFFLINE"); return; }
     if (on) {
         /* same teardown as "mode listen": abandon jobs, drop subscriptions */
+        bool flying = can_sol_tx_in_flight();
         s_eng.state = ENG_IDLE;
         s_reqq_head = s_reqq_tail = 0;
         for (int i = 0; i < CAN_MAX_SUBS; i++) g_can_subs[i].used = false;
+        if (flying) {                    /* let the one attempt pass, then withdraw what is left */
+            mcp_spi_pause(1500); mcp_tx_abort(TXB_ENGINE); mcp_tx_abort(TXB_RAW); s_raw_quiet = false;
+        }
         if (!mcp_set_mode(MCP_MODE_LISTEN)) { out_sys_err("MODE_SWITCH_FAIL"); return; }
         g_can.tx_enabled = false;
         if (n > CAN_SNIFF_MAX_IDS) n = CAN_SNIFF_MAX_IDS;
@@ -728,6 +845,8 @@ void can_sol_action_looptest(unsigned n)
 
 void can_sol_emit_diag(void)
 {
+    if (can_sol_tx_in_flight()) { s_diag_due = true; return; }   /* reads registers: after the frame */
+    s_diag_due = false;
     if (!mcp_present()) { out_json("{\"id\":0,\"d\":{\"can_diag\":{\"mode\":\"ABSENT\"}}}"); return; }
     uint8_t tec, rec, eflg;
     mcp_get_errors(&tec, &rec, &eflg);
@@ -735,13 +854,15 @@ void can_sol_emit_diag(void)
     for (int i = 0; i < CAN_MAX_SUBS; i++) if (g_can_subs[i].used) nsubs++;
     out_json("{\"id\":0,\"d\":{\"can_diag\":{\"mode\":\"%s\",\"tec\":%u,\"rec\":%u,\"eflg\":\"%02X\","
              "\"req\":%lu,\"resp\":%lu,\"to\":%lu,\"txerr\":%lu,\"isotp_err\":%lu,\"other\":%lu,\"subs\":%d,\"eng\":%d,\"mode_fix\":%lu,\"reinit\":%lu,\"alive\":%s,\"resync\":%lu,\"tx_blocked\":%lu,\"mloa\":%lu,\"berr\":%lu,\"tx_to\":%lu,"
-             "\"busoff\":%lu,\"tec_up\":%lu,\"rxovr\":%lu,\"garbled\":%lu,\"badst\":%lu,\"fc_to\":%lu,\"quiet\":%d}}}",
+             "\"busoff\":%lu,\"tec_up\":%lu,\"rxovr\":%lu,\"garbled\":%lu,\"badst\":%lu,\"fc_to\":%lu,\"quiet\":%d,"
+             "\"tx_retry\":%lu,\"poll_bad\":%lu}}}",
              mcp_mode_name(mcp_get_mode()), tec, rec, eflg,
              (unsigned long)g_can.requests, (unsigned long)g_can.responses, (unsigned long)g_can.timeouts,
              (unsigned long)g_can.tx_errors, (unsigned long)g_can.isotp_errors, (unsigned long)g_can.rx_other,
              nsubs, (int)s_eng.state, (unsigned long)g_can.mode_fixes, (unsigned long)g_can.reinits, mcp_alive() ? "true" : "false", (unsigned long)mcp_spi_resyncs(), (unsigned long)mcp_tx_blocked(), (unsigned long)g_can.tx_mloa, (unsigned long)g_can.tx_berr, (unsigned long)g_can.tx_abort_to,
              (unsigned long)g_can.busoffs, (unsigned long)g_can.tec_up, (unsigned long)g_can.rx_overflows,
-             (unsigned long)mcp_rx_garbled(), (unsigned long)mcp_bad_status(), (unsigned long)g_can.fc_timeouts, g_can.bus_quiet ? 1 : 0);
+             (unsigned long)mcp_rx_garbled(), (unsigned long)mcp_bad_status(), (unsigned long)g_can.fc_timeouts, g_can.bus_quiet ? 1 : 0,
+             (unsigned long)g_can.tx_retries, (unsigned long)g_can.tx_poll_bad);
     if (g_can.sniff)
         out_json("{\"id\":0,\"d\":{\"can_sniff\":{\"rx\":%lu,\"out\":%lu,\"ovr\":%lu}}}",
                  (unsigned long)g_can.sniff_rx, (unsigned long)g_can.sniff_out, (unsigned long)g_can.sniff_ovr);

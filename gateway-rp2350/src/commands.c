@@ -238,9 +238,26 @@ static void handle_sys(const json_t *j, int d)
         if ((t = json_obj_get(j, d, "busoff_hold")) >= 0 && json_get_long(j, t, &v) && v >= 0 && v <= 600000) g_can.busoff_hold_ms = (uint32_t)v;
         if ((t = json_obj_get(j, d, "quiet")) >= 0 && json_get_long(j, t, &v) && v >= 0 && v <= 60000)  g_can.quiet_probe_ms = (uint32_t)v;
         if ((t = json_obj_get(j, d, "pad")) >= 0 && json_get_long(j, t, &v) && v >= 0 && v <= 255)      g_can.fc_pad = (uint8_t)v;
-        out_json("{\"id\":0,\"d\":{\"msg\":\"CFG_UPDATED\",\"can_cfg\":{\"stmin\":%u,\"gap\":%u,\"retries\":%u,\"busoff_hold\":%lu,\"quiet\":%lu,\"pad\":%u}}}",
+        if ((t = json_obj_get(j, d, "txsettle")) >= 0 && json_get_long(j, t, &v) && v >= 0 && v <= 20000) g_can.tx_settle_us = (uint32_t)v;
+        if ((t = json_obj_get(j, d, "txpoll")) >= 0 && json_get_long(j, t, &v) && v >= 100 && v <= 30000) g_can.tx_poll_us = (uint32_t)v;
+        out_json("{\"id\":0,\"d\":{\"msg\":\"CFG_UPDATED\",\"can_cfg\":{\"stmin\":%u,\"gap\":%u,\"retries\":%u,\"busoff_hold\":%lu,\"quiet\":%lu,\"pad\":%u,\"txsettle\":%lu,\"txpoll\":%lu}}}",
                  g_can.isotp_stmin_ms, g_can.inter_request_gap_ms, g_can.isotp_retries,
-                 (unsigned long)g_can.busoff_hold_ms, (unsigned long)g_can.quiet_probe_ms, g_can.fc_pad);
+                 (unsigned long)g_can.busoff_hold_ms, (unsigned long)g_can.quiet_probe_ms, g_can.fc_pad,
+                 (unsigned long)g_can.tx_settle_us, (unsigned long)g_can.tx_poll_us);
+    } else if (json_str_eq(j, a, "can_txprobe")) {
+        /* bench: {"a":"can_txprobe","n":20,"op":1,"d":100,"settle":3000,"reps":1,"rg":40}; needs NORMAL and no subscriptions */
+        long n = 20, op = 1, dl = 100, st = 3000, reps = 1, rg = 40, pid = 0x7DF, fill = 0;
+        json_get_long(j, json_obj_get(j, d, "i"), &pid); json_get_long(j, json_obj_get(j, d, "fill"), &fill);
+        json_get_long(j, json_obj_get(j, d, "n"), &n); json_get_long(j, json_obj_get(j, d, "op"), &op);
+        json_get_long(j, json_obj_get(j, d, "d"), &dl); json_get_long(j, json_obj_get(j, d, "settle"), &st);
+        json_get_long(j, json_obj_get(j, d, "reps"), &reps); json_get_long(j, json_obj_get(j, d, "rg"), &rg);
+        if (n < 1) n = 1; if (n > 200) n = 200; if (dl < 0) dl = 0; if (dl > 20000) dl = 20000;
+        if (st < 500) st = 500; if (st > 30000) st = 30000; if (reps < 1) reps = 1; if (reps > 100) reps = 100;
+        if (!g_can.ready || !g_can.tx_enabled || mcp_get_mode() != MCP_MODE_NORMAL) { out_sys_err("CAN_NOT_NORMAL"); return; }
+        mcp_probe_t r;
+        mcp_tx_probe((unsigned)n, (int)op, (uint32_t)dl, (uint32_t)st, (int)reps, (uint32_t)rg, (uint32_t)(pid & 0x7FF), (uint8_t)fill, &r);
+        out_json("{\"id\":0,\"d\":{\"can_txprobe\":{\"op\":%ld,\"d\":%ld,\"n\":%u,\"ff\":%u,\"ok\":%u,\"other\":%u,\"hits\":%u,\"tec_up\":%u,\"busy\":%u,\"txerr\":%u,\"mloa\":%u,\"late_ff\":%u,\"skip\":%u,\"last\":\"%02X%02X%02X\",\"tec\":%u}}}",
+                 op, dl, r.n, r.ff, r.ok, r.other, r.hits, r.tec_up, r.still_busy, r.txerr, r.mloa, r.late_ff, r.skipped, r.last[0], r.last[1], r.last[2], r.tec_end);
     } else if (json_str_eq(j, a, "can_looptest")) {
         long n = 20; json_get_long(j, json_obj_get(j, d, "n"), &n);
         if (n < 1) n = 1; if (n > 100) n = 100;

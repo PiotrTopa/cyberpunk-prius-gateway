@@ -46,20 +46,22 @@ gateway-rp2350/
 
 ## Hardware
 
-Pinout is identical to v2.x (see `../gateway/docs/wiring.md` and
-`../gateway/docs/avclan-phy.md`):
+Pinout as built (`src/config.h`; the AVC-LAN side is as in `../gateway/docs/avclan-phy.md`, the CAN
+and RS485-direction pins moved from the v2.x positions on 2026-09-20):
 
 | Function | GPIO |
 |---|---|
 | AVC-LAN RX (LM339 out, 4k7 to 3V3) | GP0 |
 | AVC-LAN TX (→ 2k2 → BC547 base, HIGH = dominant) | GP1 |
-| MCP2515 SCK / MOSI / MISO / CS / INT | GP2 / GP3 / GP4 / GP5 / GP6 |
-| RS485 DE / TX / RX (UART1, 115200) | GP7 / GP8 / GP9 |
+| MCP2515 SCK / MOSI / MISO / CS (SPI1, through level shifters) / INT | GP26 / GP27 / GP28 / GP29 / GP15 |
+| RS485 DE / TX / RX (UART1, 115200) | GP10 (GP7 mirrored) / GP8 / GP9 |
 | WS2812 status LED (on the Zero boards) | GP16 |
 
-CAN: 500 kbps, 8 MHz crystal, SPI 4 MHz — the CNF register values that were
+CAN: 500 kbps, 8 MHz crystal, SPI 1 MHz — the CNF register values that were
 verified on this module are transcribed unchanged (`mcp2515.c`, `set_bit_timing`).
-Remember the 5 V MCP2515 module needs the MISO divider.
+The 5 V MCP2515 module sits behind level shifters. **Its SPI port does not answer while the module
+transmits a frame, and SPI traffic at that moment destroys the frame**: see "CAN transmit path" below
+before touching the driver.
 
 **PHY as built (2026-10-14):** 10 kΩ inputs, 220 kΩ from 5 V into IN− (pin 6), no feedback, car
 white (Data+) on the left/T pin → `pol hi`. See `../gateway/docs/avclan-phy.md`.
@@ -146,7 +148,9 @@ expected response id: `{"a":"resp","err":"TIMEOUT","i":"0x7EA","req":"0x7E2"}`.
 Subscription timeouts stay silent (counted in `subs`, which now includes
 `ok`/`to`/`isotp`). ISO-TP flow control asks for STmin 5 ms, BS 0
 (`can_cfg`). A one-shot request queue holds 8 entries; subscriptions are
-polled round-robin, one job at a time, 5 ms apart.
+polled round-robin, one job at a time, 5 ms apart. Since 3.2.11 the controller runs in one-shot
+mode: the engine repeats a request that lost arbitration (up to 30 ms), and a raw `tx` frame is one
+attempt (`CAN_TX_FULL` while another frame is leaving).
 
 Opt-in pass-through (3.1.0, off by default — nothing changes unless sent):
 `{"id":1,"d":{"a":"sniff","on":true,"chg":false,"ids":["0x3C8"]}}` drops
@@ -181,7 +185,8 @@ on; `{"a":"sniff","on":false}` restores the normal filters. While on,
 | `{"a":"avc_raw","on":true}` | stream raw pulse widths |
 | `{"a":"avc_err","on":true}` | report decode errors |
 | `{"a":"avc_cfg","pol":"auto\|hi\|lo","t1":26,"t0":100,"tstart":400,"glitch":6}` | polarity / thresholds (µs) |
-| `{"a":"can_cfg","stmin":5,"gap":5,"retries":1,"busoff_hold":5000,"quiet":1000,"pad":0}` | ISO-TP and scheduler tuning; 3.2.10: pause after a bus-off (ms), probe spacing on a quiet bus (ms), flow-control padding byte |
+| `{"a":"can_cfg","stmin":5,"gap":5,"retries":1,"busoff_hold":5000,"quiet":1000,"pad":0,"txsettle":700,"txpoll":1500}` | ISO-TP and scheduler tuning; 3.2.10: pause after a bus-off (ms), probe spacing on a quiet bus (ms), flow-control padding byte; 3.2.11: SPI-quiet times around our own frame (µs) |
+| `{"a":"can_txprobe","n":16,"op":1,"d":100,"i":2015,"fill":0}` | 3.2.11 bench, NORMAL only, isolated bus with one acknowledging node: n frames (id `i` decimal, 8 data bytes `fill`), each followed by ONE SPI operation `d` µs after the request to send (op 0 none, 1 READ TXB0CTRL, 2 clocks with CS high, 3 CS pulse, 4 READ STATUS, 5 READ CNF1, 7 pin levels); reports 0xFF answers and destroyed frames (`hits`) |
 | `{"a":"can_looptest","n":20}` | 3.2.10, only while TX is off (LISTEN): n frames through LOOPBACK mode, counts 0xFF SPI answers during transmission; nothing reaches the bus |
 | `{"a":"log_rx","on":true}` | v2.x-style `USB_RX` / `RS485_TX` log lines (off by default) |
 | `{"a":"reset"}` | watchdog reboot |
@@ -191,7 +196,99 @@ Lines the host is not reading (port closed, or its buffer full) are dropped
 rather than queued — stale events are worse than missing ones for touch
 input — and counted in `drop`.
 
+## CAN transmit path: root cause (2026-11-17) and firmware 3.2.11
+
+**Cause of the transmit errors and bus-offs: the firmware talked to the MCP2515 over SPI while the
+MCP2515 was transmitting.** All 3.x firmware polled `TXBnCTRL` right after the request to send. On
+this module (SPI through level shifters) the SPI port stops working while the transceiver drives a
+dominant-heavy frame, and one SPI transaction in that window destroys the frame on the wire. Every
+OBD/UDS request is such a frame (`02 21 C3 00 00 00 00 00`). The 2026-11-16 conclusion "hardware
+fault of the transmit path" is withdrawn: with the firmware keeping off the SPI bus the same module,
+wiring and bit timing transmit without a single error.
+
+Measured in the car on 2026-11-17, ignition off, two nodes on the powertrain CAN: the gateway and the
+panda (SAFETY_NOOUTPUT = acknowledges, or ALLOUTPUT = also answers and replays broadcast frames; back
+in SAFETY_SILENT afterwards). Tools and plans: `tools/can_bench/`; logs: `../captures/2026-11-17/`.
+
+1. Frames sent with no SPI traffic while they are on the wire (raw `tx`, fw 3.2.10): 2000 of 2000
+   received by the panda, TEC 0, `tec_up` 0. The same firmware polling: `tec_up` 6022 for 1000
+   requests, 25 bus-offs in 10 s. Polling at an SPI clock of 500, 250 or 100 kHz: bus-offs all the
+   same, so a slower clock is no remedy. (At 100 kHz the raw frames were not clean either: 221 0xFF
+   answers and about 40 errors in 500 frames; not examined, the clock stays at 1 MHz.)
+2. `can_txprobe` (ONE SPI operation at a set time after the request to send, 16 frames per point,
+   8 data bytes of `00`, frame on the wire from about 0 to 250 µs):
+
+   | Operation at | 0–40 µs | 60 µs | 80–180 µs | 220 µs | 240–400 µs | 600 µs and later |
+   |---|---|---|---|---|---|---|
+   | READ TXB0CTRL answer | valid | 0xFF 9/16 | 0xFF 16/16 | 0xFF | 0xFF | valid |
+   | frames destroyed (TXERR, TEC +8) | 0 | 0 | 16/16 | 10/16 | 0 | 0 |
+
+   READ STATUS and READ CNF1 behave the same. Clocking three bytes with CS high, a CS pulse without a
+   clock, or no SPI at all: 0 frames destroyed. Data bytes `FF` (few dominant bits): the port answers
+   during the frame except at its very end (220 µs) and nothing is destroyed; `55`: dead from 100 µs. Identifier 0x000 with
+   `00` data: dead from 50 µs. So the port dies after about 40–50 µs of mostly dominant bits and
+   comes back 150–350 µs after the frame; a transaction that needs the controller in that time kills
+   the frame. In LOOPBACK (transceiver idle) there is no dead time (`can_looptest`).
+3. Nobody acknowledges (ignition off, panda silent), fw 3.2.10: the controller repeats the frame
+   without a gap (69 927 frames in 12 s), the SPI port never comes back, the firmware cannot abort
+   and reports the controller dead (`CAN_NOT_ALIVE`, `CAN_REINIT ... ok:false`: the re-initialisation
+   with SPI RESET fails too).
+   This is the "module loses power/SPI, chip dropping out with the car off" of 2026-11-06: no loose
+   wire is needed to explain it.
+4. History: the 3.0.0 drive of 2026-10-07 already answered 9 % of the requests, the one-shot build
+   of 2026-11-06 53 of 1786 (read then as lost arbitration). The defect came with the 3.x engine,
+   which looks at the controller within 100 µs of the request to send; it is not a recent wiring
+   change. Bit timing is not involved: frame period of the unacknowledged repetition 274.9 µs for
+   137 bit times = 2.007 µs per bit, REC 0, and CNF1–3 are unchanged in 3.2.11.
+
+What is still a property of the hardware: a healthy MCP2515 can be read while it transmits. Why this
+one cannot (supply or ground of the module under the dominant-bit current, or the level shifter
+supply) was not measured; the firmware no longer depends on it.
+
+Firmware 3.2.11:
+
+* **No SPI between the request to send and the end of the frame.** Completion comes on the INT pin
+  (`TX0IE`); 700 µs after INT falls (`txsettle`) one READ STATUS confirms `TX0IF`. The 1 Hz
+  supervision, `can_diag`, filter updates after `sub`/`unsub` and raw `tx` wait while a frame of
+  ours may be on the wire (`can_sol_tx_in_flight`).
+* **One-shot mode** (`CANCTRL.OSM`, verified by the supervision like the bit timing): the controller
+  makes one attempt. No INT within 1.5 ms (`txpoll`): READ STATUS; `TXREQ` clear without `TX0IF` means
+  the attempt was lost (arbitration, error, no acknowledge) and the engine requests it again, for up
+  to 30 ms (2 ms on a quiet bus). An unacknowledged frame can no longer repeat without end.
+* `can_diag` gains `tx_retry` (requests to send repeated) and `poll_bad` (looks answered 0xFF).
+* Host simulation (`./test/run_can_sim.sh`) now models the measured module: 3.2.10 loses 756
+  attempts for 992 frames sent and goes bus-off 19 times in 300 s there, 3.2.11 loses none, also
+  with 40 % arbitration losses.
+
+Same test plan on both builds, same evening (`tools/can_bench/plan6.py`, 12 s per phase, 4
+single-frame subscriptions at 50 ms, defaults otherwise):
+
+| Phase | 3.2.10 | 3.2.11 |
+|---|---|---|
+| A nobody acknowledges | 69 927 frames, controller reported dead, 4 re-inits | 49 frames, TEC 128, `CAN_BUS_QUIET`, controller alive |
+| B panda acknowledges | 100 requests, `tec_up` 616, 3 bus-offs | 418 requests, `tec_up` 0, 0 bus-offs |
+| C panda answers | 41 answered, `tec_up` 555, 3 bus-offs | 1195 of 1196 answered, `tec_up` 0 |
+| D + 1400 frames/s in bursts | 38 answered, `tec_up` 479, 3 bus-offs | 1204 of 1204, `tec_up` 0, 7 arbitration retries |
+| E + paced broadcast replay | 40 answered, `tec_up` 326, 3 bus-offs | 1204 of 1204, `tec_up` 0, 1 retry |
+| F + ISO-TP (38-byte answers) | 34 answered, `tec_up` 517, 3 bus-offs | 829 of 829, 274 multi-frame, `isotp_err` 0 |
+| G ISO-TP only | 21 answered, `tec_up` 494, 3 bus-offs | 302 of 302, `isotp_err` 0 |
+| H 500 raw frames, no polling | 500 received, `tec_up` 0 | 500 received, `tec_up` 0 |
+
+(3.2.10 pauses 5 s after each bus-off, hence its low request counts.) The build left on the car
+repeated phases A–H with the same result (`plan7.py`, log `08_final_fw3.2.11.log`: 5181 requests,
+`tec_up` 0, 0 bus-offs, 573 multi-frame answers, `isotp_err` 0), loopback test and 2000-read SPI
+test clean.
+
+First drive with 3.2.11 must show in `can_diag`: `tec` 0–7 and `eflg` 00 throughout, `busoff` 0,
+`tec_up` near 0 (a few times 8 per hour at most), `resync` and `poll_bad` near 0, `tx_retry` growing
+slowly (lost arbitration on the busy bus, harmless), `isotp_err` near 0, answers for every poll. At
+key-off: `CAN_BUS_QUIET`, no `CAN_NOT_ALIVE`.
+
 ## CAN transmit path: findings of 2026-11-16 and firmware 3.2.10
+
+> Superseded in part by the section above: points 1 and 2 below (one trigger, "software cannot
+> produce it", module hardware) were wrong about the cause. The trigger is the firmware's own SPI
+> traffic during the transmission. Point 3 (ISO-TP) and the 3.2.10 changes stand.
 
 State on the car with 3.2.9 (trip logs of 2026-11-13 and 2026-11-16, 63 min, `can_diag` every 5 s):
 
@@ -254,10 +351,7 @@ Firmware 3.2.10 (built, host-tested, **not flashed**):
 Host tests: `./test/run_can_sim.sh` (compiles `can_sol.c` + `mcp2515.c` unmodified against a model of
 the MCP2515, the ECUs and the 0xFF window; also against the 3.2.9 sources from git).
 
-Flash only on the owner's word, by the procedure above (`gwctl.py bootsel`, copy the UF2). First run
-in the car: `{"a":"can_looptest","n":50}` before the backend enables TX, then a drive; `can_diag`
-must show `isotp_err` near 0 with `resync` still about 1 per frame (the module is unchanged), and
-`busoff`/`tec_up` give the transmit error rate directly.
+3.2.10 was flashed on 2026-11-16 23:47 CET and replaced by 3.2.11 on 2026-11-17.
 
 ## Internals worth knowing
 
@@ -274,5 +368,7 @@ must show `isotp_err` near 0 with `resync` still about 1 per frame (the module i
   sent as '1' and left for the slave to stretch.
 * **Loop order**: AVC frames out → USB task/commands → CAN engine → RS485 →
   heartbeat/LED. Watchdog 8 s.
+* **MCP2515 rule**: nothing touches SPI while `can_sol_tx_in_flight()` is true. New code that reads
+  or writes the controller from the main loop has to check it.
 * Stack is 4 KB (SCRATCH_Y); every large line buffer is static and only
   touched from the main loop.

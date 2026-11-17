@@ -8,3 +8,6 @@ gateway-rp2350/build-test/
 
 # 2026-10-14 full AVC+CAN drive log (151 MB gz, over the GitHub limit) — kept locally only; AVC-only extract is committed
 captures/2026-10-14/drive2_emu_can.ndjson.gz
+
+# bench logs written by tools/can_bench/run*.sh
+gateway-rp2350/tools/can_bench/logs/

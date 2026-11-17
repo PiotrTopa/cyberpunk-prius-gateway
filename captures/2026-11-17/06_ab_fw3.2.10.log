@@ -1,0 +1,91 @@
+relay: b'{"accepted":true,"command":"set_relay","action":"SetRelayAction"}'
+== before
+{"msg": "IDENT", "role": "gateway", "ver": "3.2.11-t1", "board": "waveshare_rp2040_zero", "wdt": 0}   rtt=5.5 ms
+{"id":0,"d":{"msg":"BOOTSEL"}}
+no drive after 12 s; dwc3 rebind
+[119993.143436] usb 1-1.1: USB disconnect, device number 3
+[119993.159191] usb 1-1.3: USB disconnect, device number 11
+[119993.171068] usb 1-1.3.4: USB disconnect, device number 13
+copied /tmp/gw-3.2.10.uf2
+== after
+{"msg": "IDENT", "role": "gateway", "ver": "3.2.10", "board": "waveshare_rp2040_zero", "wdt": 1}   rtt=5.8 ms
+[   0.03] panda (b'DEV-f120999e-DEBUG', '0902')
+[   4.77] silent check frames: 0
+[   4.79] GW: {"msg": "IDENT", "role": "gateway", "ver": "3.2.10", "board": "waveshare_rp2040_zero", "wdt": 1}
+[   4.79] whoami {'msg': 'IDENT', 'role': 'gateway', 'ver': '3.2.10', 'board': 'waveshare_rp2040_zero', 'wdt': 1}
+[   4.79] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[   6.51] GW: {"msg": "CAN_NOT_ALIVE", "canstat": "FF", "cnf": "C0D801", "canctrl": "07"}
+[   7.81] GW: {"msg": "CAN_REINIT", "why": "DEAD", "ok": false, "n": 1}
+[  12.80] GW: {"msg": "CAN_REINIT", "why": "ABSENT", "ok": false, "n": 2}
+[  17.80] GW: {"msg": "CAN_REINIT", "why": "ABSENT", "ok": false, "n": 3}
+[  20.95] GW: {"msg": "UNSUB_ALL"}
+[  22.80] GW: {"msg": "CAN_REINIT", "why": "ABSENT", "ok": false, "n": 4}
+[  25.97] PHASE A no ACK (panda silent), 4 single-frame subs | tec samples [None, None, None] | bg sent 0 | iso -
+     gw: mode=ABSENT 
+     panda saw gw frames 69927 ({'7DF': 69927}) | gw lines {} | msgs {'SUB_OK': 4, 'CAN_NOT_ALIVE': 1, 'CAN_REINIT': 4, 'UNSUB_ALL': 1}
+[  27.80] GW: {"msg": "CAN_REINIT", "why": "ABSENT", "ok": false, "n": 5}
+[  32.51] GW: {"msg": "CAN_REINIT", "why": "ABSENT", "ok": true, "n": 6}
+[  33.77] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[  36.97] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 1, "hold_ms": 5000}
+[  42.98] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 2, "hold_ms": 5000}
+[  49.48] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 3, "hold_ms": 5000}
+[  50.99] GW: {"msg": "UNSUB_ALL"}
+[  55.96] PHASE B ACK only, no replies | tec samples [23, 15, 151] | bg sent 0 | iso -
+     gw: mode=NORMAL tec=0 rec=0 eflg=00 req=100 resp=0 to=100 txerr=0 isotp_err=0 other=0 resync=95 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=3 tec_up=616 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0 
+     panda saw gw frames 100 ({'7DF': 100}) | gw lines {} | msgs {'SUB_OK': 4, 'CAN_BUSOFF': 3, 'UNSUB_ALL': 1}
+[  58.46] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[  61.13] GW: {"msg": "CAN_BUSOFF", "tec_before": 246, "n": 4, "hold_ms": 5000}
+[  66.30] GW: {"msg": "CAN_BUSOFF", "tec_before": 249, "n": 5, "hold_ms": 5000}
+[  71.47] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 6, "hold_ms": 5000}
+[  75.98] GW: {"msg": "UNSUB_ALL"}
+[  80.96] PHASE C replies | tec samples [47, 0, 23] | bg sent 0 | iso -
+     gw: mode=NORMAL tec=0 rec=0 eflg=00 req=41 resp=41 to=0 txerr=0 isotp_err=0 other=0 resync=44 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=3 tec_up=555 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0 
+     panda saw gw frames 41 ({'7DF': 41}) | gw lines {'sub': 41} | msgs {'SUB_OK': 4, 'CAN_BUSOFF': 3, 'UNSUB_ALL': 1}
+[  80.99] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[  86.19] GW: {"msg": "CAN_BUSOFF", "tec_before": 251, "n": 7, "hold_ms": 5000}
+[  91.34] GW: {"msg": "CAN_BUSOFF", "tec_before": 245, "n": 8, "hold_ms": 5000}
+[  96.47] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 9, "hold_ms": 5000}
+[ 100.98] GW: {"msg": "UNSUB_ALL"}
+[ 105.96] PHASE D replies + bg bursts (30 frames/20 ms) | tec samples [135, 135, 23] | bg sent 28020 | iso -
+     gw: mode=NORMAL tec=0 rec=0 eflg=00 req=38 resp=38 to=0 txerr=0 isotp_err=0 other=0 resync=40 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=3 tec_up=479 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0 
+     panda saw gw frames 38 ({'7DF': 38}) | gw lines {'sub': 38} | msgs {'SUB_OK': 4, 'CAN_BUSOFF': 3, 'UNSUB_ALL': 1}
+[ 105.97] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[ 111.21] GW: {"msg": "CAN_BUSOFF", "tec_before": 245, "n": 10, "hold_ms": 5000}
+[ 116.38] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 11, "hold_ms": 5000}
+[ 121.57] GW: {"msg": "CAN_BUSOFF", "tec_before": 250, "n": 12, "hold_ms": 5000}
+[ 126.00] GW: {"msg": "UNSUB_ALL"}
+[ 130.97] PHASE E replies + bg paced | tec samples [143, 135, 135] | bg sent 20783 | iso -
+     gw: mode=NORMAL tec=0 rec=0 eflg=00 req=40 resp=40 to=0 txerr=0 isotp_err=0 other=0 resync=43 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=3 tec_up=326 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0 
+     panda saw gw frames 40 ({'7DF': 40}) | gw lines {'sub': 40} | msgs {'SUB_OK': 4, 'CAN_BUSOFF': 3, 'UNSUB_ALL': 1}
+[ 130.98] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[ 136.31] GW: {"msg": "CAN_BUSOFF", "tec_before": 252, "n": 13, "hold_ms": 5000}
+[ 141.50] GW: {"msg": "CAN_BUSOFF", "tec_before": 245, "n": 14, "hold_ms": 5000}
+[ 146.67] GW: {"msg": "CAN_BUSOFF", "tec_before": 253, "n": 15, "hold_ms": 5000}
+[ 150.97] GW: {"msg": "UNSUB_ALL"}
+[ 155.98] PHASE F ISO-TP 38-byte answers + single + bg paced | tec samples [0, 143, 135] | bg sent 20619 | iso {'ff': 10, 'fc': 10, 'cf': 50}
+     gw: mode=NORMAL tec=0 rec=0 eflg=00 req=34 resp=34 to=0 txerr=0 isotp_err=0 other=0 resync=47 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=3 tec_up=517 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0 
+     panda saw gw frames 44 ({'7DF': 24, '7E2': 20}) | gw lines {'sub': 34} | msgs {'SUB_OK': 6, 'CAN_BUSOFF': 3, 'UNSUB_ALL': 1}
+[ 155.99] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[ 161.32] GW: {"msg": "CAN_BUSOFF", "tec_before": 236, "n": 16, "hold_ms": 5000}
+[ 166.66] GW: {"msg": "CAN_BUSOFF", "tec_before": 243, "n": 17, "hold_ms": 5000}
+[ 172.00] GW: {"msg": "CAN_BUSOFF", "tec_before": 235, "n": 18, "hold_ms": 5000}
+[ 175.95] GW: {"msg": "UNSUB_ALL"}
+[ 180.92] PHASE G ISO-TP only, no bg | tec samples [47, 15, 47] | bg sent 0 | iso {'ff': 21, 'fc': 21, 'cf': 105}
+     gw: mode=NORMAL tec=0 rec=0 eflg=00 req=21 resp=21 to=0 txerr=0 isotp_err=0 other=0 resync=45 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=3 tec_up=494 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0 
+     panda saw gw frames 42 ({'7E2': 42}) | gw lines {'sub': 21} | msgs {'SUB_OK': 2, 'CAN_BUSOFF': 3, 'UNSUB_ALL': 1}
+[ 184.15] GW: {"msg": "CAN_MODE", "m": "NORMAL"}
+[ 190.93] PHASE H raw tx x500 (ACK only): panda saw {'7DF': 500} | mode=NORMAL tec=0 rec=0 eflg=00 req=0 resp=0 to=0 txerr=0 isotp_err=0 other=0 resync=0 tx_blocked=0 mloa=0 berr=0 tx_to=0 busoff=0 tec_up=0 rxovr=0 garbled=0 badst=0 fc_to=0 quiet=0 reinit=0 mode_fix=0
+[ 190.94] GW: {"msg": "CAN_MODE", "m": "LISTEN"}
+[ 191.43] GW: {"can_looptest": {"ok": true, "n": 50, "reads": 600, "ff_reads": 0, "tx_fail": 0, "rx_bad": 0, "mode": "LISTEN"}}
+[ 191.43] looptest {'can_looptest': {'ok': True, 'n': 50, 'reads': 600, 'ff_reads': 0, 'tx_fail': 0, 'rx_bad': 0, 'mode': 'LISTEN'}}
+[ 192.04] GW: {"can_spitest": {"n": 2000, "bad_cnf": 0, "bad_mode": 0, "unstable": 0, "us": 600004}}
+[ 192.04] spitest {'can_spitest': {'n': 2000, 'bad_cnf': 0, 'bad_mode': 0, 'unstable': 0, 'us': 600004}}
+[ 192.10] GW: {"stats": {"avc": {"frames": 0, "echo": 0, "parity": 0, "length": 0, "aborted": 0, "timeouts": 0, "stray": 0, "glitch": 0, "ring_ovf": 0, "words": 0, "tx": 0, "tx_deferred": 0, "tx_qfull": 0, "tx_auto": 0, "acks": 0, "ack": "000", "pol": "hi"}, "can": {"ready": 1, "tx_en": 0, "req": 276, "resp": 174, "to": 100, "txerr": 114, "isotp_err": 0, "other": 0, "raw_tx": 500}, "rs485": {"tx_lines": 0, "tx_bytes": 0, "tx_full": 0, "rx_lines": 0, "rx_bad": 0, "rx_ovr": 0, "rx_bytes": 1, "rx_fe": 0, "rx_brk": 0, "rx_fifo_ovr": 0}, "usb": {"lines": 478, "dropped": 5, "rx_lines": 549, "rx_overlong": 0, "connected": 1}}}
+[ 192.10] stats {'stats': {'avc': {'frames': 0, 'echo': 0, 'parity': 0, 'length': 0, 'aborted': 0, 'timeouts': 0, 'stray': 0, 'glitch': 0, 'ring_ovf': 0, 'words': 0, 'tx': 0, 'tx_deferred': 0, 'tx_qfull': 0, 'tx_auto': 0, 'acks': 0, 'ack': '000', 'pol': 'hi'}, 'can': {'ready': 1, 'tx_en': 0, 'req': 276, 'resp': 174, 'to': 100, 'txerr': 114, 'isotp_err': 0, 'other': 0, 'raw_tx': 500}, 'rs485': {'tx_lines': 0, 'tx_bytes': 0, 'tx_full': 0, 'rx_lines': 0, 'rx_bad': 0, 'rx_ovr': 0, 'rx_bytes': 1, 'rx_fe': 0, 'rx_brk': 0, 'rx_fifo_ovr': 0}, 'usb': {'lines': 478, 'dropped': 5, 'rx_lines': 549, 'rx_overlong': 0, 'connected': 1}}}
+[ 192.12] panda dbg tail: "ngs\r\nTemporary fault occurred: 0x00040000\r\nTemporary fault occurred: 0x00040000\r\ndevice hasn't sent a heartbeat for 0x00000006 seconds. Safety is set to SILENT mode.\r\nTemporary fault occurred: 0x00040"
+[ 192.12] GW: {"msg": "UNSUB_ALL"}
+[ 192.22] GW: {"msg": "CAN_MODE", "m": "LISTEN"}
+[ 192.44] GW: {"can_peek": {"canstat": "60", "canctrl": "67", "cnf": "C0D801", "tec": 0, "eflg": "00", "txb0": "00", "int": 0}}
+[ 192.44] final gw peek {'canstat': '60', 'canctrl': '67', 'cnf': 'C0D801', 'tec': 0, 'eflg': '00', 'txb0': '00', 'int': 0}
+[ 194.93] final panda safety_mode 0
+backend restarted
