@@ -317,6 +317,23 @@ and the flash write itself; see the checklist below.
 
 ### Flash and verify on the car (3.3.0)
 
+**Done 2026-11-17 21:45 CET** (car off): flashed with `tools/car_flash.sh` (run as root on the phone;
+edit the `UF2=` path), the backend wrote 21 rules and saved in 39 ms, and after a gateway power
+cycle it reported `verified (21 rules, crc 5B267644, flash loaded)` without writing. Two things the
+script handles that the plain procedure does not:
+
+* **The phone's USB host controller dies when the gateway enters BOOTSEL** (`xHCI host controller
+  not responding, assume dead`, 5 s after the disconnect, twice out of two on 2026-11-17; not seen
+  on 2026-11-16). Everything on USB disappears, the powerbox included. Recovery without a reboot:
+  `echo a600000.usb > /sys/bus/platform/drivers/dwc3/unbind`, then `bind`; the RP2 drive is there
+  afterwards.
+* **The gateway's power needs a holder for the whole procedure** (`satellite_power_hold
+  {"name":"flash","on":true}`): with the key off the backend switches relay ch3 off 10 s after the
+  last holder is gone, and its holders are lost when it restarts.
+
+The start with the display (step 4 below) is still open.
+
+
 1. Build: `PICO_BOARD=waveshare_rp2040_zero ./build.sh` →
    `build-waveshare_rp2040_zero/prius_gateway.uf2` (the car's board is the RP2040-Zero).
 2. Flash as usual (backend stopped / maintenance window, `tools/gwctl.py bootsel`, copy the UF2).
