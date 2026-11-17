@@ -10,6 +10,8 @@
 #include "hardware/gpio.h"
 #include "usb_cdc.h"
 #include "led.h"
+#include "avc_pers.h"
+#include "pers_store.h"
 
 #include "pico/stdlib.h"
 #include "pico/bootrom.h"
@@ -422,10 +424,111 @@ static void handle_avc_auto(const json_t *j, int d)
     out_json("{\"id\":2,\"d\":{\"auto\":%ld,\"on\":true}}", slot);
 }
 
+/* ---- personality (3.3.0) ------------------------------------------------- */
+
+int g_pers_flash = PERS_STORE_BLANK;   /* set at boot by main(), after a save */
+
+static const char *const FLASH_NAMES[] = { "loaded", "blank", "corrupt" };
+static const char *const SAVE_NAMES[]  = { "ok", "same", "busy", "verify", "too_big" };
+
+static void hex_out(char *p, const uint8_t *b, size_t n)
+{
+    static const char H[] = "0123456789ABCDEF";
+    for (size_t i = 0; i < n; i++) { *p++ = H[b[i] >> 4]; *p++ = H[b[i] & 15]; }
+    *p = 0;
+}
+
+static void pers_emit_status(void)
+{
+    uint32_t scrc = 0; uint8_t sn = 0; bool son = false; uint16_t sack = 0;
+    char stored[96] = "null";
+    if (pers_store_peek(&scrc, &sn, &son, &sack))
+        snprintf(stored, sizeof(stored), "{\"crc\":\"%08lX\",\"n\":%u,\"on\":%s,\"ack\":\"%03X\"}",
+                 (unsigned long)scrc, sn, son ? "true" : "false", sack);
+    const avc_pers_t *p = &g_pers;
+    out_json("{\"id\":2,\"d\":{\"pers\":{\"fmt\":%d,\"on\":%s,\"active\":%s,\"n\":%u,\"bytes\":%u,\"crc\":\"%08lX\","
+             "\"ack\":\"%03X\",\"state\":\"%02X\",\"clock\":%s,\"flash\":\"%s\",\"stored\":%s,"
+             "\"matches\":%lu,\"tx\":%lu,\"retry\":%lu,\"pend_full\":%lu,\"beats\":%lu,\"idle\":%lu,\"early\":%u,"
+             "\"cap\":{\"rules\":%d,\"bytes\":%d,\"frames\":%d,\"data\":%d,\"prefix\":%d,\"patch\":%d}}}}",
+             PERS_FMT, p->on ? "true" : "false", pers_active(p) ? "true" : "false", p->n, p->used,
+             (unsigned long)pers_body_crc(p), g_avc.ack_addr, p->state, p->clock_set ? "true" : "false",
+             FLASH_NAMES[g_pers_flash < 3 ? g_pers_flash : 2], stored,
+             (unsigned long)p->matches, (unsigned long)p->tx, (unsigned long)p->tx_retry,
+             (unsigned long)p->pend_full, (unsigned long)p->beats, (unsigned long)p->idle_resets,
+             (unsigned)avclan_early_count(),
+             PERS_MAX_RULES, PERS_ARENA, PERS_MAX_FRAMES, PERS_MAX_DATA, PERS_MAX_PREFIX, PERS_MAX_PATCH);
+}
+
+/* {"id":2,"d":{"a":"pers"}}                               status
+ * {"id":2,"d":{"a":"pers","op":"list"[,"i":k]}}           rules as hex blobs
+ * {"id":2,"d":{"a":"pers","op":"set","i":k,"r":"00.."}}   replace rule k (k == n appends)
+ * {"id":2,"d":{"a":"pers","op":"clear"}}                  empty the RAM table
+ * {"id":2,"d":{"a":"pers","op":"enable","on":true}}       run / stop the personality (RAM)
+ * {"id":2,"d":{"a":"pers","op":"save"}}                   write rules + on + current ACK address to flash
+ * {"id":2,"d":{"a":"pers","op":"clock","s":45296}}        gateway clock, seconds of the day (RAM) */
+static void handle_pers(const json_t *j, int d)
+{
+    int op = json_obj_get(j, d, "op");
+    if (op < 0) { pers_emit_status(); return; }
+
+    if (json_str_eq(j, op, "list")) {
+        static char buf[2 * PERS_MAX_BLOB + 64];
+        long only = -1;
+        json_get_long(j, json_obj_get(j, d, "i"), &only);
+        for (int i = 0; i < g_pers.n; i++) {
+            if (only >= 0 && i != only) continue;
+            size_t len;
+            const uint8_t *b = pers_rule(&g_pers, i, &len);
+            int k = sprintf(buf, "{\"id\":2,\"d\":{\"pr\":%d,\"hits\":%lu,\"r\":\"", i, (unsigned long)g_pers.hits[i]);
+            hex_out(buf + k, b, len);
+            k += (int)(2 * len);
+            k += sprintf(buf + k, "\"}}");
+            out_line(buf, (size_t)k);
+        }
+        out_json("{\"id\":2,\"d\":{\"pers_end\":%u,\"crc\":\"%08lX\"}}", g_pers.n, (unsigned long)pers_body_crc(&g_pers));
+    } else if (json_str_eq(j, op, "set")) {
+        static uint8_t blob[PERS_MAX_BLOB];
+        long i = -1;
+        json_get_long(j, json_obj_get(j, d, "i"), &i);
+        int t = json_obj_get(j, d, "r");
+        int n = PERS_E_HEX;
+        if (t >= 0 && json_is_string(j, t))
+            n = pers_hex_decode(j->js + j->tok[t].start, (size_t)(j->tok[t].end - j->tok[t].start), blob, sizeof(blob));
+        int e = n < 0 ? n : pers_set_rule(&g_pers, (int)i, blob, (size_t)n);
+        if (e == PERS_OK) out_json("{\"id\":2,\"d\":{\"pers_set\":%ld,\"ok\":true,\"n\":%u}}", i, g_pers.n);
+        else              out_json("{\"id\":2,\"d\":{\"pers_set\":%ld,\"ok\":false,\"err\":%d}}", i, e);
+    } else if (json_str_eq(j, op, "clear")) {
+        pers_clear(&g_pers);
+        pers_emit_status();
+    } else if (json_str_eq(j, op, "enable")) {
+        bool on = true;
+        json_get_bool(j, json_obj_get(j, d, "on"), &on);
+        avclan_pers_enable(on);
+        pers_emit_status();
+    } else if (json_str_eq(j, op, "save")) {
+        g_pers.ack = g_avc.ack_addr;
+        uint32_t t0 = now_ms();
+        pers_save_result_t r = pers_store_save(&g_pers);
+        if (r == PERS_SAVE_OK || r == PERS_SAVE_SAME) g_pers_flash = PERS_STORE_LOADED;
+        out_json("{\"id\":2,\"d\":{\"pers_save\":\"%s\",\"crc\":\"%08lX\",\"n\":%u,\"on\":%s,\"ack\":\"%03X\",\"ms\":%lu}}",
+                 SAVE_NAMES[r], (unsigned long)pers_body_crc(&g_pers), g_pers.n, g_pers.on ? "true" : "false",
+                 g_pers.ack, (unsigned long)(now_ms() - t0));
+    } else if (json_str_eq(j, op, "clock")) {
+        long sec = -1;
+        if (!json_get_long(j, json_obj_get(j, d, "s"), &sec) || sec < 0 || sec >= 86400) { out_sys_err("BAD_PERS_CLOCK"); return; }
+        pers_set_clock(&g_pers, (uint32_t)sec, now_ms());
+        out_json("{\"id\":2,\"d\":{\"pers_clock\":%ld}}", sec);
+    } else {
+        out_sys_err("UNKNOWN_ACTION");
+    }
+}
+
 static void handle_avc(const json_t *j, int d)
 {
     int a = json_obj_get(j, d, "a");
     if (a >= 0 && json_str_eq(j, a, "auto")) { handle_avc_auto(j, d); return; }
+    if (a >= 0 && json_str_eq(j, a, "pers")) { handle_pers(j, d); return; }
+    if (a >= 0 && json_str_eq(j, a, "early")) { avclan_early_request(); return; }
     avc_frame_t f;
     if (!parse_avc_frame(j, d, &f)) return;
     if (!avclan_send(&f)) out_sys_err("AVC_TX_QUEUE_FULL");
@@ -475,9 +578,11 @@ void sys_emit_ready(void)
 {
     s_boot_ms = now_ms();
     out_json("{\"id\":0,\"d\":{\"msg\":\"GATEWAY_READY\",\"ver\":\"" FW_VERSION "\",\"role\":\"" FW_ROLE "\","
-             "\"can\":\"%s\",\"rs485\":\"%s\",\"cores\":1,\"fw\":\"c-sdk\",\"board\":\"" PICO_BOARD "\",\"avc_pol\":\"%s\"}}",
+             "\"can\":\"%s\",\"rs485\":\"%s\",\"cores\":1,\"fw\":\"c-sdk\",\"board\":\"" PICO_BOARD "\",\"avc_pol\":\"%s\","
+             "\"pers\":%u,\"pers_on\":%s,\"pers_flash\":\"%s\",\"early\":%u}}",
              g_can.ready ? "CAN_READY" : "CAN_INIT_FAIL", g_rs485.ready ? "READY" : "FAIL",
-             g_avc.dominant_low ? "lo" : "hi");
+             g_avc.dominant_low ? "lo" : "hi", g_pers.n, pers_active(&g_pers) ? "true" : "false",
+             FLASH_NAMES[g_pers_flash < 3 ? g_pers_flash : 2], (unsigned)avclan_early_count());
 }
 
 void sys_emit_ident(void)
@@ -502,7 +607,7 @@ void sys_emit_stats(void)
 {
     out_json("{\"id\":0,\"d\":{\"stats\":{"
              "\"avc\":{\"frames\":%lu,\"echo\":%lu,\"parity\":%lu,\"length\":%lu,\"aborted\":%lu,\"timeouts\":%lu,"
-             "\"stray\":%lu,\"glitch\":%lu,\"ring_ovf\":%lu,\"words\":%lu,\"tx\":%lu,\"tx_deferred\":%lu,\"tx_qfull\":%lu,\"tx_auto\":%lu,\"acks\":%lu,\"ack\":\"%03X\",\"pol\":\"%s\"},"
+             "\"stray\":%lu,\"glitch\":%lu,\"ring_ovf\":%lu,\"words\":%lu,\"tx\":%lu,\"tx_deferred\":%lu,\"tx_qfull\":%lu,\"tx_auto\":%lu,\"tx_pers\":%lu,\"early\":%lu,\"acks\":%lu,\"ack\":\"%03X\",\"pol\":\"%s\"},"
              "\"can\":{\"ready\":%d,\"tx_en\":%d,\"req\":%lu,\"resp\":%lu,\"to\":%lu,\"txerr\":%lu,\"isotp_err\":%lu,\"other\":%lu,\"raw_tx\":%lu},"
              "\"rs485\":{\"tx_lines\":%lu,\"tx_bytes\":%lu,\"tx_full\":%lu,\"rx_lines\":%lu,\"rx_bad\":%lu,\"rx_ovr\":%lu,\"rx_bytes\":%lu,\"rx_fe\":%lu,\"rx_brk\":%lu,\"rx_fifo_ovr\":%lu},"
              "\"usb\":{\"lines\":%lu,\"dropped\":%lu,\"rx_lines\":%lu,\"rx_overlong\":%lu,\"connected\":%d}}}}",
@@ -511,7 +616,7 @@ void sys_emit_stats(void)
              (unsigned long)g_avc_rx.aborted, (unsigned long)g_avc.timeouts,
              (unsigned long)g_avc_rx.stray_bits, (unsigned long)g_avc_rx.glitches,
              (unsigned long)g_avc.ring_overflow, (unsigned long)g_avc.fifo_words,
-             (unsigned long)g_avc.tx_frames, (unsigned long)g_avc.tx_deferred, (unsigned long)g_avc.tx_queue_full, (unsigned long)g_avc.tx_auto, (unsigned long)g_avc.acks, g_avc.ack_addr,
+             (unsigned long)g_avc.tx_frames, (unsigned long)g_avc.tx_deferred, (unsigned long)g_avc.tx_queue_full, (unsigned long)g_avc.tx_auto, (unsigned long)g_avc.tx_pers, (unsigned long)g_avc.frames_early, (unsigned long)g_avc.acks, g_avc.ack_addr,
              g_avc.dominant_low ? "lo" : "hi",
              g_can.ready, g_can.tx_enabled, (unsigned long)g_can.requests, (unsigned long)g_can.responses,
              (unsigned long)g_can.timeouts, (unsigned long)g_can.tx_errors, (unsigned long)g_can.isotp_errors,

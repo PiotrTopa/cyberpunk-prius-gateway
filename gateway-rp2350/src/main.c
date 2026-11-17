@@ -14,6 +14,8 @@
 #include "rs485.h"
 #include "commands.h"
 #include "led.h"
+#include "avc_pers.h"
+#include "pers_store.h"
 
 #include "pico/stdlib.h"
 #include "hardware/watchdog.h"
@@ -23,15 +25,24 @@ int main(void)
     /* No stdio: the USB CDC port belongs to the NDJSON protocol. */
     led_init();
     usb_cdc_init(commands_handle_line);
+
+    /* AVC-LAN first (3.3.0): the stored personality answers the display's
+     * start-up dialogue on its own, so it must be listening as early as
+     * possible. The sector is memory-mapped: loading it is a plain read. */
+    pers_init(&g_pers);
+    g_pers_flash = pers_store_load(&g_pers);
+    avclan_init();
+    if (pers_active(&g_pers) && g_pers.ack) avclan_set_ack_addr(g_pers.ack);
+
     rs485_init();
     can_sol_init();
-    avclan_init();
 
     watchdog_enable(WATCHDOG_MS, true);
 
-    /* Give the host a moment to see the port before the banner. */
+    /* Give the host a moment to see the port before the banner (AVC-LAN keeps
+     * running: frames are answered by the personality and kept for the host). */
     uint32_t t0 = now_ms();
-    while (now_ms() - t0 < 300) { usb_cdc_task(); watchdog_update(); }
+    while (now_ms() - t0 < 300) { avclan_task(); usb_cdc_task(); watchdog_update(); }
     sys_emit_ready();
 
     uint32_t last_hb = now_ms();

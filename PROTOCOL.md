@@ -128,6 +128,35 @@ Bridge for the NEC IEBus-based AVC-LAN.
 ```
 *Note: Hex strings are used here for readability as per convention in the car hacking community.*
 
+#### Gateway v3.3.0: stored personality and early-frame buffer
+
+Optional members and commands (details, binary rule format, flash layout and safety notes:
+[gateway-rp2350/README.md — Personality](./gateway-rp2350/README.md#personality-the-gateway-answers-the-display-on-its-own-330),
+`gateway-rp2350/src/avc_pers.h`):
+
+```json
+// RX: a frame the gateway's stored personality answered (host must not answer it);
+//     on an echo ("echo":1) "au":1 means the personality sent that frame
+{"id":2, "ts":3787468, "seq":12, "d": {"m":"110", "s":"178", "c":15, "d":["00","12","58","8F"], "au":1}}
+// RX: frames kept while no host had the port open (only after {"a":"early"}), then a summary
+{"id":2, "ts":812, "d": {"q": {"m":"110", "s":"FFF", "c":15, "d":["12","01","00"], "b":1, "au":1}}}
+{"id":2, "d": {"early": {"n":41, "lost":0, "now":5210, "done":true}}}
+
+// TX: personality
+{"id":2, "d": {"a":"pers"}}                                   // status: on, active, n, crc, flash, stored{crc,n,on,ack}, cap ...
+{"id":2, "d": {"a":"pers", "op":"list"}}                      // {"pr":k,"hits":N,"r":"HEX"} ... {"pers_end":n,"crc":"..."}
+{"id":2, "d": {"a":"pers", "op":"set", "i":0, "r":"0003..."}} // {"pers_set":0,"ok":true,"n":1} | "ok":false,"err":code
+{"id":2, "d": {"a":"pers", "op":"clear"}}                     // RAM only
+{"id":2, "d": {"a":"pers", "op":"enable", "on":true}}         // RAM only
+{"id":2, "d": {"a":"pers", "op":"save"}}                      // {"pers_save":"ok|same|busy|verify|too_big",...}: rules + enable + current avc_cfg ack
+{"id":2, "d": {"a":"pers", "op":"clock", "s":45296}}          // gateway clock, seconds of the day (time reply)
+{"id":2, "d": {"a":"early"}}                                  // deliver the early-frame buffer
+```
+
+`crc` is the zlib CRC-32 over the rules as (u16 big-endian length, blob), so the host can compare its
+wanted rule set without listing it. The flash sector is written only on `save` and only if it differs.
+Firmware before 3.3.0 rejects these commands with `BAD_AVC_HEADER`; detect the version with `whoami`.
+
 **Example:**
 ```json
 // RX: Volume Up

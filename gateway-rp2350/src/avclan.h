@@ -1,6 +1,8 @@
 /* AVC-LAN front end: PIO capture, IRQ-time decoding, immediate emission, TX. */
 #pragma once
 #include "avclan_codec.h"
+#include "avc_pers.h"
+#include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -16,6 +18,8 @@ typedef struct {
     uint32_t tx_queue_full;
     uint32_t tx_deferred;     /* transmissions delayed because the bus was busy */
     uint32_t tx_auto;         /* frames sent by the auto-reply table */
+    uint32_t tx_pers;         /* frames queued by the personality (3.3.0) */
+    uint32_t frames_early;    /* frames kept in the early buffer (no host connected) */
     uint32_t acks;            /* ACK slots we stretched (frames addressed to ack_addr) */
     uint16_t ack_addr;        /* 0 = off (default); else slave address we acknowledge, e.g. 0x178 */
     uint32_t last_frame_ms;
@@ -57,6 +61,27 @@ bool avclan_auto_set(int slot, const avc_auto_t *a);   /* a==NULL clears the slo
  * RX interrupt: 6 µs into the slot GP1 is driven dominant until 30 µs. */
 void avclan_set_ack_addr(uint16_t addr);
 const avc_auto_t *avclan_auto_get(int slot);
+
+/* Personality (3.3.0, see avc_pers.h): rules matched against every received
+ * frame that is not our own echo, before the auto-reply slots; when a rule
+ * answers, the slots are skipped for that frame and the frame goes to the
+ * host tagged "au":1. Echoes of personality frames carry "au":1 too. */
+extern avc_pers_t g_pers;
+void avclan_pers_enable(bool on);
+
+/* Early-frame buffer (3.3.0, see avc_early.h): frames received while no host
+ * has the port open. avclan_early_request() delivers them as
+ * {"id":2,"ts":..,"d":{"q":{frame}}} lines followed by
+ * {"id":2,"d":{"early":{"n","lost","now","done"}}} and empties the buffer. */
+void   avclan_early_request(void);
+size_t avclan_early_count(void);
+
+/* Flash-write helpers: true when no frame is being received or sent, nothing
+ * is queued for TX, the PIO RX FIFO is empty and the bus has been free of
+ * pulses for quiet_us. avclan_rx_resync() drops a half-received frame after
+ * interrupts were off. */
+bool avclan_quiet_now(uint32_t quiet_us);
+void avclan_rx_resync(void);
 
 /* Re-detect or force the RX polarity. Restarts the receiver. */
 void avclan_set_polarity(avc_polarity_t pol);

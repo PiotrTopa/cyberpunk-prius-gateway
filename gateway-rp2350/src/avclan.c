@@ -2,6 +2,9 @@
 #include "config.h"
 #include "out.h"
 #include "led.h"
+#include "usb_cdc.h"
+#include "avc_pers.h"
+#include "avc_early.h"
 #include "avclan.pio.h"
 
 #include "pico/stdlib.h"
@@ -55,6 +58,7 @@ static bool     s_rx_inverted;
 /* ---- TX ---------------------------------------------------------------- */
 #define TX_QUEUE 8
 static avc_frame_t s_txq[TX_QUEUE];
+static uint16_t    s_txq_tag[TX_QUEUE];   /* personality tag (0 = host / auto slot) */
 static uint8_t     s_txq_head, s_txq_tail;
 static uint32_t    s_tx_words[1 + AVC_TX_MAX_WORDS];
 static int         s_tx_dma = -1;
@@ -62,7 +66,15 @@ static uint32_t    s_tx_offset;
 static bool        s_tx_active;
 static uint32_t    s_tx_end_us;
 static avc_frame_t s_tx_last;
+static uint16_t    s_tx_last_tag;
 static bool        s_tx_last_valid;
+
+/* ---- personality (3.3.0) and early-frame buffer ------------------------- */
+avc_pers_t         g_pers;
+static avc_early_t s_early;
+static bool        s_early_dump;          /* host asked: deliver, then reset */
+static size_t      s_early_i;
+static uint32_t    s_early_t0;
 
 /* ---- auto-reply table -------------------------------------------------- */
 static avc_auto_t s_auto[AVC_AUTO_SLOTS];
@@ -331,14 +343,27 @@ void avclan_set_raw(bool on)
 /* TX                                                                        */
 /* ------------------------------------------------------------------------ */
 
-bool avclan_send(const avc_frame_t *f)
+static bool send_tagged(const avc_frame_t *f, uint16_t tag)
 {
     uint32_t tmp[AVC_TX_MAX_WORDS];
     if (avc_encode(f, tmp) == 0) return false;
     uint8_t next = (uint8_t)((s_txq_head + 1) % TX_QUEUE);
     if (next == s_txq_tail) { g_avc.tx_queue_full++; return false; }
     s_txq[s_txq_head] = *f;
+    s_txq_tag[s_txq_head] = tag;
     s_txq_head = next;
+    return true;
+}
+
+bool avclan_send(const avc_frame_t *f)
+{
+    return send_tagged(f, 0);
+}
+
+static bool pers_send(const avc_frame_t *f, uint16_t tag)
+{
+    if (!send_tagged(f, tag)) return false;
+    g_avc.tx_pers++;
     return true;
 }
 
@@ -376,6 +401,7 @@ static void tx_tick(void)
     uint32_t nwords = 1 + (nbits + 31) / 32;
 
     s_tx_last = *f;
+    s_tx_last_tag = s_txq_tag[s_txq_tail];
     s_tx_last_valid = true;
     s_txq_tail = (uint8_t)((s_txq_tail + 1) % TX_QUEUE);
 
@@ -406,23 +432,11 @@ static void tx_tick(void)
 
 static const char HEX[] = "0123456789ABCDEF";
 
-static void emit_frame(const frame_slot_t *s)
+/* {"m":..,"s":..,"c":..,"d":[..] + flags}: the frame object of an id 2 line. */
+static int fmt_frame(char *buf, const avc_frame_t *f, bool echo, bool au)
 {
-    char buf[420];
     char *p = buf;
-    const avc_frame_t *f = &s->f;
-
-    bool echo = false;
-    if (s_tx_last_valid && avc_frame_equal(f, &s_tx_last) &&
-        (int32_t)(s_tx_end_us + 5000 - time_us_32()) > 0) {
-        echo = true;
-        s_tx_last_valid = false;
-    }
-
-    p += sprintf(p, "{\"id\":2,\"ts\":%lu", (unsigned long)s->ts_ms);
-    p += out_seq_field(p, 24);
-    p += sprintf(p, ",\"d\":{\"m\":\"%03X\",\"s\":\"%03X\",\"c\":%u,\"d\":[",
-                 f->master, f->slave, f->control);
+    p += sprintf(p, "{\"m\":\"%03X\",\"s\":\"%03X\",\"c\":%u,\"d\":[", f->master, f->slave, f->control);
     for (int i = 0; i < f->len; i++) {
         if (i) *p++ = ',';
         *p++ = '"'; *p++ = HEX[f->data[i] >> 4]; *p++ = HEX[f->data[i] & 15]; *p++ = '"';
@@ -430,13 +444,110 @@ static void emit_frame(const frame_slot_t *s)
     *p++ = ']';
     if (f->broadcast) { memcpy(p, ",\"b\":1", 6); p += 6; }
     if (f->nak)       { memcpy(p, ",\"nak\":1", 8); p += 8; }
-    if (echo)         { memcpy(p, ",\"echo\":1", 9); p += 9; g_avc.frames_echo++; }
-    *p++ = '}'; *p++ = '}';
+    if (echo)         { memcpy(p, ",\"echo\":1", 9); p += 9; }
+    if (au)           { memcpy(p, ",\"au\":1", 7); p += 7; }
+    *p++ = '}';
+    return (int)(p - buf);
+}
+
+/* Our own transmission seen back on the bus? (consumes the match) */
+static bool take_echo(const avc_frame_t *f, uint16_t *tag)
+{
+    if (s_tx_last_valid && avc_frame_equal(f, &s_tx_last) &&
+        (int32_t)(s_tx_end_us + 5000 - time_us_32()) > 0) {
+        s_tx_last_valid = false;
+        *tag = s_tx_last_tag;
+        g_avc.frames_echo++;
+        return true;
+    }
+    *tag = 0;
+    return false;
+}
+
+static void emit_frame(const frame_slot_t *s, bool echo, bool au)
+{
+    char buf[420];
+    char *p = buf;
+    p += sprintf(p, "{\"id\":2,\"ts\":%lu", (unsigned long)s->ts_ms);
+    p += out_seq_field(p, 24);
+    memcpy(p, ",\"d\":", 5); p += 5;
+    p += fmt_frame(p, &s->f, echo, au);
+    *p++ = '}';
 
     out_line(buf, (size_t)(p - buf));
     g_avc.frames_out++;
     g_avc.last_frame_ms = s->ts_ms;
     led_event(LED_EV_AVC);
+}
+
+/* ---- early-frame buffer delivery ---------------------------------------- */
+
+static bool emit_early(const early_slot_t *e)
+{
+    char buf[420];
+    char *p = buf;
+    p += sprintf(p, "{\"id\":2,\"ts\":%lu,\"d\":{\"q\":", (unsigned long)e->ts_ms);
+    p += fmt_frame(p, &e->f, (e->flags & EARLY_F_ECHO) != 0, (e->flags & EARLY_F_AU) != 0);
+    *p++ = '}'; *p++ = '}';
+    if (!usb_cdc_write_line(buf, (size_t)(p - buf))) return false;
+    g_out.lines++;
+    return true;
+}
+
+static void early_finish(bool complete)
+{
+    out_json("{\"id\":2,\"d\":{\"early\":{\"n\":%u,\"lost\":%lu,\"now\":%lu,\"done\":%s}}}",
+             (unsigned)s_early_i, (unsigned long)s_early.lost, (unsigned long)(time_us_32() / 1000u),
+             complete ? "true" : "false");
+    early_reset(&s_early);
+    s_early_dump = false;
+    s_early_i = 0;
+}
+
+static void early_drain(bool host)
+{
+    if (!host) { s_early_dump = false; s_early_i = 0; return; }   /* keep it for the next host */
+    for (int k = 0; k < 8; k++) {
+        const early_slot_t *e = early_get(&s_early, s_early_i);
+        if (!e) { early_finish(true); return; }
+        if (!emit_early(e)) {
+            if (now_ms() - s_early_t0 > 2000) early_finish(false);   /* host not reading */
+            return;
+        }
+        s_early_i++;
+    }
+}
+
+void avclan_early_request(void)
+{
+    s_early_dump = true;
+    s_early_i = 0;
+    s_early_t0 = now_ms();
+}
+
+size_t avclan_early_count(void) { return early_count(&s_early); }
+
+/* ---- personality glue ---------------------------------------------------- */
+
+void avclan_pers_enable(bool on)
+{
+    g_pers.on = on;
+    pers_reset_runtime(&g_pers);
+}
+
+bool avclan_quiet_now(uint32_t quiet_us)
+{
+    return !avc_rx_busy(&g_avc_rx) && !tx_busy() && s_txq_head == s_txq_tail &&
+           pio_sm_is_rx_fifo_empty(AVC_RX_PIO, AVC_RX_SM) &&
+           (uint32_t)(time_us_32() - s_last_pulse_us) >= quiet_us;
+}
+
+void avclan_rx_resync(void)
+{
+    uint32_t save = save_and_disable_interrupts();
+    pio_sm_clear_fifos(AVC_RX_PIO, AVC_RX_SM);
+    if (avc_rx_busy(&g_avc_rx)) avc_rx_abort(&g_avc_rx);
+    restore_interrupts(save);
 }
 
 static void emit_raw(void)
@@ -473,12 +584,30 @@ static void emit_errors(void)
 
 void avclan_task(void)
 {
+    bool host = usb_cdc_host_connected();
+
     /* Frames first: this is the latency-critical path. */
     while (s_ring_tail != s_ring_head) {
         frame_slot_t s = s_ring[s_ring_tail];
         s_ring_tail = (uint8_t)((s_ring_tail + 1) % FRAME_RING);
-        auto_reply(&s.f);          /* queue first: tx_tick() below starts it after bus silence */
-        emit_frame(&s);
+        uint16_t tag;
+        bool echo = take_echo(&s.f, &tag);
+        bool au = false;
+        if (echo) {
+            if (tag) { au = true; pers_on_echo(&g_pers, &s.f, tag, s.f.nak, now_ms(), pers_send); }
+        } else if (pers_on_frame(&g_pers, &s.f, now_ms(), pers_send) > 0) {
+            au = true;                 /* answered by the personality: the host must not answer it */
+        }
+        if (!au || echo) auto_reply(&s.f);   /* queue first: tx_tick() below starts it after bus silence */
+        if (host) {
+            emit_frame(&s, echo, au);
+        } else {
+            early_push(&s_early, &s.f, s.ts_ms, (uint8_t)((echo ? EARLY_F_ECHO : 0) | (au ? EARLY_F_AU : 0)));
+            g_avc.frames_out++;
+            g_avc.frames_early++;
+            g_avc.last_frame_ms = s.ts_ms;
+            led_event(LED_EV_AVC);
+        }
     }
 
     /* Abandon a frame whose bits stopped arriving. */
@@ -493,5 +622,7 @@ void avclan_task(void)
 
     if (g_avc.debug_errors) emit_errors();
     if (g_avc.raw_enabled) emit_raw();
+    pers_tick(&g_pers, now_ms(), pers_send);
+    if (s_early_dump) early_drain(host);
     tx_tick();
 }

@@ -31,6 +31,9 @@ gateway-rp2350/
 │   ├── avclan.pio                    RX pulse-width capture, TX bit generator
 │   ├── avclan_codec.[ch]             IEBus bit-stream decoder/encoder (pure C, unit-tested)
 │   ├── avclan.[ch]                   PIO/IRQ/DMA glue, polarity detection, echo tagging
+│   ├── avc_pers.[ch]                 3.3.0 personality: data-driven AVC-LAN rule engine (pure C, unit-tested)
+│   ├── avc_early.[ch]                3.3.0 early-frame buffer (frames seen before the host connected)
+│   ├── pers_store.[ch]               3.3.0 personality in the last flash sector (CRC, save on request only)
 │   ├── mcp2515.[ch]                  SPI driver, acceptance filters
 │   ├── can_sol.[ch]                  request/subscription engine, ISO-TP
 │   ├── rs485.[ch]                    UART1 + DE, IRQ receive ring, non-blocking TX
@@ -40,6 +43,9 @@ gateway-rp2350/
 │   ├── led.c, ws2812.pio             on-board status LED
 │   └── json_util.[ch], jsmn.h        tiny JSON helpers (jsmn, MIT)
 ├── test/run.sh, test_codec.c         host unit tests (codec + JSON helpers)
+├── test/test_pers.c                  personality + early buffer unit tests (persistence, echo, timers, NAK retry)
+├── test/pers_sim.c, pers_replay.py   personality against the accepted 2026-10-14 emulator sessions
+├── test/fixtures/nav_*.hex           nav rule sets as the backend generates them
 ├── test/pio_sim.py                   cycle-level simulation of both PIO programs
 └── tools/gwctl.py                    host CLI: monitor, whoami, raw pulses, avc/req/sub, bootsel
 ```
@@ -175,13 +181,16 @@ on; `{"a":"sniff","on":false}` restores the normal filters. While on,
   with the climate ECU). `{"a":"auto","slot":0,"on":false}` clears, `{"a":"auto"}` lists hits.
   `tools/nav_emu.py --fw-auto --fw-ack` uses both.
 
+**AVC-LAN nav personality (3.3.0, inactive unless a personality is stored and enabled):** see
+"Personality" below.
+
 **System (id 0)** — `GW_HB` gains `avc` (frames delivered), `avc_err`,
 `avc_lvl`, `drop` (lines the host did not read). `GATEWAY_READY` gains
 `fw`, `board`, `avc_pol`. New actions:
 
 | Command | Effect |
 |---|---|
-| `{"a":"stats"}` | all counters (AVC, CAN, RS485, USB) |
+| `{"a":"stats"}` | all counters (AVC, CAN, RS485, USB); 3.3.0: `avc.tx_pers` (frames sent by the personality), `avc.early` (frames kept for the host) |
 | `{"a":"avc_raw","on":true}` | stream raw pulse widths |
 | `{"a":"avc_err","on":true}` | report decode errors |
 | `{"a":"avc_cfg","pol":"auto\|hi\|lo","t1":26,"t0":100,"tstart":400,"glitch":6}` | polarity / thresholds (µs) |
@@ -195,6 +204,144 @@ on; `{"a":"sniff","on":false}` restores the normal filters. While on,
 Lines the host is not reading (port closed, or its buffer full) are dropped
 rather than queued — stale events are worse than missing ones for touch
 input — and counted in `drop`.
+
+## Personality: the gateway answers the display on its own (3.3.0)
+
+**Why.** The display (110) runs its nav (178) start-up dialogue within ~1.5 s of its roll call
+(`12 01 00`; `12 01 01` at +1.02 s, identification and setup at +1.1 s, cold starts 2026-10-14).
+With the gateway powered at ACC the host needs ~4 s before it can answer (2026-11-17 19:09:26:
+relay 1 s, USB enumeration 2 s, host connect 1 s, `drop: 54`), so the display gives up on the nav
+("check external system"). 3.3.0 keeps a **personality** in flash and answers from power-on: the
+rules are loaded from flash before USB is up and AVC-LAN is initialised before CAN and RS485, so
+the gateway answers from the first main-loop pass (tens of ms after power-on; polarity detection
+takes ~60 ms of that).
+
+**What it is.** A data-driven rule table (`src/avc_pers.h` has the exact binary format), not
+hard-coded nav logic:
+
+- *Match rule*: received frame (master, slave, data prefix ≤ 12 bytes, length bounds, condition on 8
+  state flags) → state change + up to 16 reply frames, each with its own delay (0–10 000 ms; delay 0
+  is queued at once, like the auto-reply slots, ≈0.3 ms after the frame) and up to 4 patches:
+  copy a request byte (ping `12 01 20 XX` → `00 01 12 30 XX FF`) or the gateway clock's hour /
+  minute / second in BCD. Flags: `STOP` (no later rule is tried), `RETRY_NAK` (a reply whose echo
+  comes back NAKed is resent, at most 3 times).
+- *Periodic rule*: runs while a set of state flags is set (the phase starts when they become set),
+  sends its frames at each beat if another set of flags is set. A periodic rule must depend on a
+  flag, so nothing is ever sent without a received frame having started it.
+- *Bus asleep*: no frame from another unit for 10 s clears all flags and drops everything still
+  scheduled. The gateway therefore never keeps transmitting into a sleeping bus.
+- Our own echoes are never matched. When a rule answers a frame, the RAM auto-reply slots are
+  skipped for that frame (no double answer from the gateway itself).
+- Limits: 32 rules, 3072 bytes of rules, 16 frames per rule, 24 data bytes per frame, 32 frames
+  scheduled at once. The nav set uses 21 rules / 918 bytes.
+
+**The nav set** is built by the backend (`cyberpank-prius-gen2-computer`,
+`comm/avc/personality.py`, `nav_rules()`): every reply of `nav_emulator.py`, with its delays —
+roll calls, identification, setup 80/81, the setup-82 burst (6 frames incl. the three to the climate
+ECU 1C6, then 3 × `58 32/56/34 E0` at 350/650/950 ms), `00 01 07`, `32 58 E0`, `6E 58 E0`, language
+`B7 LL`, time, screen grant / release, button acks, 60 s ping, and the screen-58 heartbeats.
+Decisions:
+
+| Item | In firmware? | Why |
+|---|---|---|
+| Time reply `00 58 56 9E 00 01 01 HH MM SS FF` | yes, from the gateway clock | Asked 0.3 s after setup (`00 56 58 8E` at +1.42 s) and every 5 s on the nav screen: always before the host can be there. The gateway has no wall clock at power-on, so the clock counts from 00:00:00 at power-on until the host sets it (`op:"clock"`, sent by the backend at connect and every 10 min). The real nav did exactly this before its GPS fix (2026-10-14: `00 01 01 00 00 17`), and the display accepted it. One owner for the reply means no hand-over race. |
+| Screen request `00 12 58 42 02 01` → grant + `1FF 58 31 F1 02 00` | yes | With the nav screen as the last screen, the display asks for it ~4.2 s after the roll call (`run1_nav`, real nav), i.e. just when the host connects (~4 s); in the 2026-11-17 late start it left screen 58 two seconds later. Too close to leave to the host. |
+| 5 s heartbeats `58 31 F1 02 00` / `58 01 DB …` | yes (periodic rule) | Only while screen 58 is shown (flags set by the grant, by `12 01 60 58` after a grant, cleared by `12 01 60 XX`, the release and the roll call); first beat 1 s after the first grant, as `nav_emu.py`. In firmware so they start without the host and nothing has to be handed over. |
+| Live announce `178->1FF 01 12 13 58 24 85` after a backend restart | no, host | Needs a judgement over seconds of traffic ("display does not talk to 178"); with the personality answering from power-on it is only a fallback. |
+| Climate remote presses, touch / button decoding | no, host | Not part of the dialogue. |
+
+**No double answers (contract).** A received frame that a rule answered is delivered to the host
+with `"au":1`; the echo of a frame the personality sent carries `"au":1` too. The host answers only
+frames without `au`, does no NAK retry for `au` echoes, and does not run its own heartbeats once a
+grant came back with `au`. Requests the personality has no rule for arrive untagged and are answered
+by the host as before.
+
+**Early-frame buffer.** While no host has the port open (DTR), every received frame is kept with its
+gateway-uptime timestamp `ts` and its `echo` / `au` flags: the first 64 frames (the start-up
+dialogue) plus a ring of the newest 64 (`lost` counts frames overwritten in the ring). `{"id":2,"d":{"a":"early"}}`
+delivers them as `{"id":2,"ts":T,"d":{"q":{frame}}}` (no `seq`, so live consumers ignore them) and
+ends with `{"id":2,"d":{"early":{"n":N,"lost":L,"now":ms,"done":true}}}`; the buffer is then empty.
+Not asking leaves the output exactly as before. `ts` and `now` use the same millisecond clock as the
+live frames, so the first `12 01 00` tells when the display's roll call happened after power-on.
+
+**Persistence.** One 4 KB sector at the end of the flash (`PICO_FLASH_SIZE_BYTES − 4096`; the
+firmware image is ~110 KB, a UF2 update does not touch it). Image: magic `AVP1`, format 1, enable
+flag, ACK address, rule count, body length, CRC-32 of the body, CRC-32 of the header, then each rule
+as (u16 length, blob). Loaded at boot by a plain memory-mapped read; any bad magic, CRC, length or
+rule → empty table and `pers_flash:"corrupt"` (an erased sector → `"blank"`): 3.2.11 behaviour. With
+a valid image and the enable flag set, the stored ACK address (178) is applied at boot as well.
+Written **only** on `op:"save"`, and not at all when the sector already holds the same bytes
+(`pers_save:"same"`). The erase/program (~45 ms typical, datasheet worst case ~400 ms) runs through
+`flash_safe_execute()` with interrupts off (one core is used; core 1 is never started). It starts
+only when the AVC-LAN has been free of pulses for 2 ms, no frame is being received or sent, our TX
+queue and the PIO RX FIFO are empty, checked again with interrupts already off; otherwise it waits up
+to 2 s and answers `pers_save:"busy"`. A frame that starts during the erase is lost and not
+acknowledged by us (the display repeats unacknowledged frames); the receiver is resynchronised
+afterwards. Save when the car is off or at least not during the start-up dialogue.
+
+**Commands (id 2)** — all new, all optional:
+
+| Command | Reply |
+|---|---|
+| `{"a":"pers"}` | `{"pers":{"fmt":1,"on","active","n","bytes","crc","ack","state","clock","flash":"loaded\|blank\|corrupt","stored":{"crc","n","on","ack"}\|null,"matches","tx","retry","pend_full","beats","idle","early","cap":{…}}}` (`crc` = zlib CRC-32 over the rules as (u16 BE length, blob): the host computes the same) |
+| `{"a":"pers","op":"list"}` (or `"i":k`) | one `{"pr":k,"hits":N,"r":"HEX"}` per rule, then `{"pers_end":n,"crc":…}` |
+| `{"a":"pers","op":"set","i":k,"r":"HEX"}` | replace rule k (`k == n` appends): `{"pers_set":k,"ok":true,"n":n}` or `"ok":false,"err":code` (validation: see `avc_pers.h`) |
+| `{"a":"pers","op":"clear"}` | empty RAM table (status) |
+| `{"a":"pers","op":"enable","on":true\|false}` | run / stop the table in RAM (status); stopping also drops scheduled frames |
+| `{"a":"pers","op":"save"}` | store rules + enable flag + the **current** `avc_cfg` ACK address: `{"pers_save":"ok\|same\|busy\|verify\|too_big","crc","n","on","ack","ms"}` |
+| `{"a":"pers","op":"clock","s":0..86399}` | set the gateway clock (seconds of the day, RAM only): `{"pers_clock":s}` |
+| `{"a":"early"}` | early-frame buffer, see above |
+
+`GATEWAY_READY` gains `pers` (rule count), `pers_on`, `pers_flash`, `early` (frames waiting).
+On a 3.2.x gateway the `pers`/`early` commands are rejected with `BAD_AVC_HEADER` and nothing is
+sent on the bus; the backend asks `whoami` first and only uses them from 3.3.0 on.
+
+**Safety.** The personality transmits only frames that are written in its rules, only in answer to
+received frames (or from a periodic rule that a received frame enabled, while the bus is awake).
+With no stored personality (blank / corrupt sector, or enable flag off) 3.3.0 sends exactly what
+3.2.11 sends. The RX interrupt and the ACK path are unchanged; matching runs in the main loop where
+the auto-reply slots ran (a few µs per frame for the 21 nav rules).
+
+**Host tests** (`./test/run.sh`): `test_pers` (validation, append/replace, flash image round trip,
+flipped bits / blank / zero / truncated sector → empty, CRC-32 check value, echo patch, delays and
+a full TX queue, flags + periodic rule + bus-idle reset, NAK retry, clock BCD, early ring);
+`pers_replay.py` feeds the display's frames of `emu11_cold_lang02`, `emu10_cold_english` and
+`emu8_release_ack` (2026-10-14, accepted by the real display) into the engine and requires the
+same replies as the emulator sent, byte for byte (clock bytes masked): 66/66, 146/146 and 400/400
+frames identical; immediate and scheduled replies within −4…+0.4 ms of the recorded ones (ours
+are earlier: no USB round trip); heartbeat intervals within 20 ms of the emulator's (its timer
+jitters). Where the emulator of that day did not send a reply yet (emu10: B7 to
+`32 58 F0 … 02`; emu8: release broadcast and soft-button ack), our extra replies are excluded.
+Not covered on the host: the PIO/USB glue in `avclan.c` (echo/`au` tagging, early-buffer delivery)
+and the flash write itself; see the checklist below.
+
+### Flash and verify on the car (3.3.0)
+
+1. Build: `PICO_BOARD=waveshare_rp2040_zero ./build.sh` →
+   `build-waveshare_rp2040_zero/prius_gateway.uf2` (the car's board is the RP2040-Zero).
+2. Flash as usual (backend stopped / maintenance window, `tools/gwctl.py bootsel`, copy the UF2).
+   The sector is blank after the first flash: the gateway behaves as 3.2.11 until the backend
+   installs the personality.
+3. Start the backend with the new nav emulator. Its log must show `gateway 3.3.0`, then
+   `gateway personality differs … writing 21 rules + save`, `gateway personality save: ok (… ms)`,
+   `gateway personality verified (21 rules, crc 5B267644, …)` (crc for English `B7 02`, new time
+   format). At the next connect only `verified` (no write). `{"id":2,"d":{"a":"pers"}}` by hand:
+   `"active":true`, `"flash":"loaded"`, `stored.crc` = `crc`, `stored.ack:"178"`.
+4. Next cold start (key on with the gateway powered by ACC, not by the entry wake-lock):
+   - backend log line `early buffer: N frames, … roll call at T ms`: T is the display's roll call in
+     gateway uptime (unknown so far; expected well under 4000);
+   - the early frames show `12 01 00` with `"au":1` and the echo of `00 01 12 10 58 24 85` with
+     `"au":1`, the setup requests `00 12 01 02 17 80/81`, `… 17 82` and `00 56 58 8E` with `"au":1`,
+     the burst echoes without `nak`;
+   - `stats`: `tx_pers` > 0, `acks` > 0; `pers.matches` > 10;
+   - the display: no "check external system"; the nav screen (58) comes up when it was the last one;
+     time on the nav screen 00:00:xx until the backend has connected, then the phone's time;
+   - with the backend connected: no AVC frame sent by the backend for an `au` request
+     (`nav_emulator` `tx` counter stays at 0 during the start).
+5. If the display misbehaves: `{"id":2,"d":{"a":"pers","op":"enable","on":false}}` (RAM) restores
+   3.2.11 behaviour at once, `{"a":"pers","op":"clear"}` + `{"a":"pers","op":"save"}` removes it
+   from flash. The backend reinstalls it at its next connect unless it runs with
+   `--no-nav-personality` (then it only switches it off in RAM for its session).
 
 ## CAN transmit path: root cause (2026-11-17) and firmware 3.2.11
 

@@ -21,6 +21,9 @@ add_executable(prius_gateway
     src/json_util.c
     src/avclan_codec.c
     src/avclan.c
+    src/avc_pers.c
+    src/avc_early.c
+    src/pers_store.c
     src/mcp2515.c
     src/can_sol.c
     src/rs485.c
@@ -50,6 +53,8 @@ target_link_libraries(prius_gateway
     hardware_gpio
     hardware_clocks
     hardware_watchdog
+    hardware_flash
+    pico_flash
     tinyusb_device
 )
 
@@ -58,6 +63,6 @@ pico_enable_stdio_usb(prius_gateway 0)
 pico_enable_stdio_uart(prius_gateway 0)
 
 pico_set_program_name(prius_gateway "prius_gateway")
-pico_set_program_version(prius_gateway "3.2.9")
+pico_set_program_version(prius_gateway "3.3.0")
 
 pico_add_extra_outputs(prius_gateway)
