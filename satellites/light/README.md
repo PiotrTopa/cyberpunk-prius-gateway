@@ -48,6 +48,10 @@ satellites/light/
 `rs485.py` and `ota.py` are symlinks into `../common/` — edit them there, never
 in place.
 
+## Case
+
+3D-printed enclosure (v3, 2026-11-26): [`case/`](case/README.md).
+
 ## Updating firmware
 
 OTA over RS485, inside a maintenance window (see [`../README.md`](../README.md)):
